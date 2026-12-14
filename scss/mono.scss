@@ -1,0 +1,337 @@
+// tape / mono: the minimal face (mono.html).
+//
+// Near-black, off-white, two greys, and one accent that only appears while
+// recording. Keep the colours in step with the constants in js/mono.js,
+// which draws the graph on a canvas.
+//
+// Old-browser rules (specs/tape.md): no grid, no flex, no gap, no custom
+// properties, no :is/:where, no clamp. Rows are absolutely positioned and
+// their three columns are floats with percentage widths, which behave the
+// same on iOS 12 Safari and Chrome 49 at any window size.
+
+$bg: #0a0a0a;
+$fg: #ededeb;
+$dim: #5e5e5c;
+$faint: #242424;
+$accent: #ff4d2e;
+
+$mono: Menlo, "DejaVu Sans Mono", "Courier New", Courier, monospace;
+// Thin numerals. Helvetica Neue has real light weights on iOS and macOS.
+$thin: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+$inset: 24px;      // left/right margin; js/mono.js MARGIN must match
+$head-h: 56px;
+$sliders-h: 84px;
+$keys-h: 88px;
+$bottom: 20px;
+$gap: 16px;
+
+@mixin transform($value) {
+  -webkit-transform: $value;
+  transform: $value;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  // fixed + hidden: stops iOS rubber-band scrolling.
+  position: fixed;
+  width: 100%;
+  overflow: hidden;
+  background: $bg;
+  color: $fg;
+  font-family: $mono;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  touch-action: none;
+}
+
+#app {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+// ---- header -----------------------------------------------------------------
+
+.head {
+  position: absolute;
+  left: $inset;
+  right: $inset;
+  top: 0;
+  height: $head-h;
+  line-height: $head-h;
+
+  .brand {
+    float: left;
+    margin-right: 22px;
+    font-weight: bold;
+    letter-spacing: 4px;
+
+    span {
+      color: $dim;
+      font-weight: normal;
+    }
+  }
+
+  .status {
+    float: left;
+    color: $dim;
+  }
+
+  .time {
+    float: right;
+    margin-right: 26px;
+    font-family: $thin;
+    font-size: 26px;
+    font-weight: 200;
+    letter-spacing: 1px;
+    // Digits must not shuffle sideways as they change.
+    font-variant-numeric: tabular-nums;
+    -webkit-font-feature-settings: "tnum";
+    font-feature-settings: "tnum";
+  }
+
+  .pw {
+    float: right;
+    color: $dim;
+    cursor: pointer;
+
+    // Indicator dot.
+    i {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 8px;
+      border: 1px solid $dim;
+      border-radius: 50%;
+      vertical-align: 1px;
+    }
+  }
+}
+
+.on .head .pw {
+  color: $fg;
+
+  i {
+    border-color: $fg;
+    background: $fg;
+  }
+}
+
+.recording .head .status {
+  color: $accent;
+}
+
+// ---- graph ------------------------------------------------------------------
+
+.graph {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: $head-h;
+  bottom: $bottom + $keys-h + $gap + $sliders-h + 8px;
+
+  canvas {
+    display: block;
+  }
+
+  .start {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 80px;
+    margin-top: -40px;
+    font-family: $thin;
+    font-size: 22px;
+    font-weight: 200;
+    line-height: 80px;
+    letter-spacing: 10px;
+    text-align: center;
+    cursor: pointer;
+  }
+}
+
+.on .graph .start {
+  display: none;
+}
+
+// ---- rows of three ----------------------------------------------------------
+
+.row {
+  position: absolute;
+  left: $inset;
+  right: $inset;
+
+  // Three columns: 32% + 2% + 32% + 2% + 32%.
+  > div {
+    position: relative;
+    float: left;
+    width: 32%;
+    margin-right: 2%;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+
+    &:last-child {
+      margin-right: 0;
+    }
+  }
+}
+
+.sliders {
+  bottom: $bottom + $keys-h + $gap;
+  height: $sliders-h;
+}
+
+.keys {
+  bottom: $bottom;
+  height: $keys-h;
+}
+
+// ---- sliders ----------------------------------------------------------------
+
+.ctl {
+  // Tall on purpose: the whole block is the touch target, not the thin line.
+  height: $sliders-h;
+  cursor: ew-resize;
+
+  .name {
+    position: absolute;
+    left: 0;
+    top: 14px;
+    color: $dim;
+  }
+
+  .val {
+    position: absolute;
+    right: 0;
+    top: 2px;
+    font-family: $thin;
+    font-size: 24px;
+    font-weight: 200;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    height: 1px;
+    background: $dim;
+  }
+
+  .fill {
+    position: absolute;
+    left: 0;
+    top: -1px;
+    height: 3px;
+    background: $fg;
+  }
+
+  .thumb {
+    position: absolute;
+    top: -12px;
+    width: 2px;
+    height: 25px;
+    margin-left: -1px;
+    background: $fg;
+  }
+
+  // Centre mark on SPEED: where 1x is.
+  .mark {
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    width: 1px;
+    height: 6px;
+    background: $dim;
+  }
+
+  &.down .name {
+    color: $fg;
+  }
+}
+
+// ---- buttons ----------------------------------------------------------------
+
+.btn {
+  height: $keys-h;
+  overflow: hidden;
+  border: 1px solid $dim;
+  color: $fg;
+  font-size: 14px;
+  line-height: $keys-h - 2px;
+  letter-spacing: 6px;
+  // letter-spacing adds space after the last letter too; this re-centres it.
+  text-indent: 6px;
+  text-align: center;
+  cursor: pointer;
+
+  small {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    color: $dim;
+    font-size: 9px;
+    line-height: 12px;
+    letter-spacing: 3px;
+    text-indent: 3px;
+  }
+
+  &.down {
+    border-color: $fg;
+  }
+
+  // Latched: inverted.
+  &.on {
+    border-color: $fg;
+    background: $fg;
+    color: $bg;
+  }
+
+  &.rec.on {
+    border-color: $accent;
+    background: $accent;
+    color: $bg;
+  }
+
+  // No microphone: the key is there but dead.
+  &.disabled {
+    border-color: $faint;
+    color: $dim;
+  }
+
+  // Hold-to-clear progress along the bottom edge. Snaps back when released
+  // (no transition on the way down), fills over the hold time on the way up.
+  .prog {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 3px;
+    background: $fg;
+  }
+
+  &.holding .prog {
+    width: 100%;
+    -webkit-transition: width 1s linear;
+    transition: width 1s linear;
+  }
+}

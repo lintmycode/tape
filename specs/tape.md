@@ -140,13 +140,39 @@ warm backlit VU meter, mechanical counter digits. Labels in American Typewriter
 Reels and needle move with `-webkit-transform: rotate()` from one
 `requestAnimationFrame` loop; the needle has a little inertia.
 
+## Second face: mono (`mono.html`)
+
+Added 2026-12-14, after the tape deck was confirmed working on the iPad. The
+deck stays as it is at `index.html`; this is another page on the same engine.
+
+- **Look:** futuristic and minimal. Near-black, off-white, two greys, and one
+  accent (orange-red) that appears only while recording. Monospace labels,
+  thin numerals. Full-bleed and fluid rather than a fixed-size panel.
+- **Graph instead of reels:** the loop drawn as a mirrored bar graph on a
+  canvas, one bar every 4 px. Bars up to the playhead are lit and the rest
+  dim, so the graph is also the position display. During a first take the bars
+  grow in the accent colour inside a time window that doubles when full
+  (4, 8, 16, 30 s); once the loop closes the width is exactly the loop.
+  Overdubs repaint the bars as the write head passes. A thin line along the
+  top shows level; a time axis runs along the bottom.
+- **Controls:** same functions, different shapes. REC, PLAY/STOP and CLEAR
+  (hold, with a progress line) as three outlined blocks that invert when
+  latched; SPEED, FEEDBACK (the engine's FADE) and AGE as horizontal sliders
+  with a numeric readout. Sliders move with the finger rather than jumping to
+  it, so a stray touch changes nothing. Tap anywhere on the graph to power on.
+- **Engine additions for it:** `getTape()` and, in `getState()`, `rev`,
+  `head`, `loopSamples`, `maxSamples`.
+
 ## Files
 
 ```
 index.html
 scss/tape.scss      → css/tape.css
 js/engine.js        audio: context, mic, tape, processor
-js/panel.js         controls, reels, VU, counter, status label
+js/panel.js         tape deck: controls, reels, VU, counter, status label
+mono.html           second face: minimal, loop drawn as a graph
+scss/mono.scss      → css/mono.css
+js/mono.js          mono face: graph, sliders, buttons
 dev/serve.js        local dev server (HTTP + HTTPS for the iPad)
 dev/make-cert.sh    dev certificate
 dev/test-engine.js  engine tests, run with npm test

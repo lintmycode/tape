@@ -1,0 +1,258 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  position: fixed;
+  width: 100%;
+  overflow: hidden;
+  background: #0a0a0a;
+  color: #ededeb;
+  font-family: Menlo, "DejaVu Sans Mono", "Courier New", Courier, monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  touch-action: none;
+}
+
+#app {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.head {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 0;
+  height: 56px;
+  line-height: 56px;
+}
+.head .brand {
+  float: left;
+  margin-right: 22px;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+.head .brand span {
+  color: #5e5e5c;
+  font-weight: normal;
+}
+.head .status {
+  float: left;
+  color: #5e5e5c;
+}
+.head .time {
+  float: right;
+  margin-right: 26px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 26px;
+  font-weight: 200;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+}
+.head .pw {
+  float: right;
+  color: #5e5e5c;
+  cursor: pointer;
+}
+.head .pw i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border: 1px solid #5e5e5c;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.on .head .pw {
+  color: #ededeb;
+}
+.on .head .pw i {
+  border-color: #ededeb;
+  background: #ededeb;
+}
+
+.recording .head .status {
+  color: #ff4d2e;
+}
+
+.graph {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56px;
+  bottom: 216px;
+}
+.graph canvas {
+  display: block;
+}
+.graph .start {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 80px;
+  margin-top: -40px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 200;
+  line-height: 80px;
+  letter-spacing: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.on .graph .start {
+  display: none;
+}
+
+.row {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+}
+.row > div {
+  position: relative;
+  float: left;
+  width: 32%;
+  margin-right: 2%;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+.row > div:last-child {
+  margin-right: 0;
+}
+
+.sliders {
+  bottom: 124px;
+  height: 84px;
+}
+
+.keys {
+  bottom: 20px;
+  height: 88px;
+}
+
+.ctl {
+  height: 84px;
+  cursor: ew-resize;
+}
+.ctl .name {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  color: #5e5e5c;
+}
+.ctl .val {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 200;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ctl .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  height: 1px;
+  background: #5e5e5c;
+}
+.ctl .fill {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 3px;
+  background: #ededeb;
+}
+.ctl .thumb {
+  position: absolute;
+  top: -12px;
+  width: 2px;
+  height: 25px;
+  margin-left: -1px;
+  background: #ededeb;
+}
+.ctl .mark {
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 1px;
+  height: 6px;
+  background: #5e5e5c;
+}
+.ctl.down .name {
+  color: #ededeb;
+}
+
+.btn {
+  height: 88px;
+  overflow: hidden;
+  border: 1px solid #5e5e5c;
+  color: #ededeb;
+  font-size: 14px;
+  line-height: 86px;
+  letter-spacing: 6px;
+  text-indent: 6px;
+  text-align: center;
+  cursor: pointer;
+}
+.btn small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  color: #5e5e5c;
+  font-size: 9px;
+  line-height: 12px;
+  letter-spacing: 3px;
+  text-indent: 3px;
+}
+.btn.down {
+  border-color: #ededeb;
+}
+.btn.on {
+  border-color: #ededeb;
+  background: #ededeb;
+  color: #0a0a0a;
+}
+.btn.rec.on {
+  border-color: #ff4d2e;
+  background: #ff4d2e;
+  color: #0a0a0a;
+}
+.btn.disabled {
+  border-color: #242424;
+  color: #5e5e5c;
+}
+.btn .prog {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 3px;
+  background: #ededeb;
+}
+.btn.holding .prog {
+  width: 100%;
+  -webkit-transition: width 1s linear;
+  transition: width 1s linear;
+}

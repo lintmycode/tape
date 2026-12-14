@@ -56,6 +56,10 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
 - `index.html`, `js/engine.js`, `js/panel.js`: the machine. The engine has no
   DOM code; the panel only calls `window.TapeEngine` and reads `getState()`
   once per frame. Engine internals are explained in the spec ("Audio engine").
+- `mono.html`, `js/mono.js`, `scss/mono.scss`: second face on the same engine
+  (minimal, monochrome, the loop drawn as a canvas bar graph). Fluid layout.
+  Its palette lives twice, in the SCSS and at the top of `mono.js` (canvas):
+  change both. The tape deck at `index.html` is to be kept as it is.
 - `scss/` → `css/`: styles. The panel is a fixed 1000×620 design, absolutely
   positioned, scaled to the window by `panel.js`.
 - `dev/`: dev server, certificate script, engine tests, iPad reader. Node, so
@@ -74,12 +78,12 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
 
 ## Status (2026-12-14)
 
-Machine built (engine, panel). Passing: `npm test`, ES5 parse, and a headless
+Tape deck (`index.html`) built and confirmed working on the iPad by Nuno.
+Mono face (`mono.html`) built, checked in headless Chrome only. Passing: `npm test`, ES5 parse, and a headless
 Chrome run of the real page with a fake mic. The spike passed on the iPad
 (Safari 12.1.2, `webkitAudioContext`, 48 kHz, ScriptProcessor at 2048 keeps up).
 
 Open:
-- The machine has not been played on the iPad yet: sound, overdub timing
-  (latency default is a guess: measure with `TapeEngine.measureLatency`), reel
-  smoothness, touch feel.
+- Mono face not yet tried on the iPad (canvas speed at 2x retina, slider feel).
+- Latency default is still an estimate; `TapeEngine.measureLatency` gives the real figure.
 - Hosting is likely jaws; domain and deploy not decided.

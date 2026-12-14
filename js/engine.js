@@ -40,6 +40,9 @@
   var tape = null;     // Float32Array, MAX_SECONDS long
   var maxLen = 0;
   var loopLen = 0;     // 0 = no loop yet (blank tape, or first take in progress)
+  // Bumped whenever the whole tape changes at once (blanked, demo loaded,
+  // loop closed), so a UI that draws the tape knows to redraw all of it.
+  var rev = 0;
 
   var powered = false;
   var hasMic = false;
@@ -154,6 +157,7 @@
     recOn = false;
     firstPass = false;
     demo = false;
+    rev++;
     resetRing();
   }
 
@@ -166,6 +170,7 @@
       return;
     }
     loopLen = n;
+    rev++;
     head -= n;
     if (head < 0 || head >= n) { head = 0; }
   }
@@ -213,6 +218,7 @@
     }
     loopLen = total;
     demo = true;
+    rev++;
   }
 
   // ---- the processor -------------------------------------------------------
@@ -569,6 +575,10 @@
       recording: recOn,
       firstPass: firstPass,
       empty: !loopLen && !firstPass,
+      rev: rev,
+      head: head,             // in samples, like loopSamples and maxSamples
+      loopSamples: loopLen,
+      maxSamples: maxLen,
       seconds: sr ? head / sr : 0,
       loopSeconds: sr ? loopLen / sr : 0,
       tapeSpeed: cur,
@@ -590,6 +600,8 @@
     setFade: function (v) { fade = clamp(v, 0, 1); },
     setAge: function (v) { age = clamp(v, 0, 1); applyAge(); },
     getState: getState,
+    // The tape itself, read-only by convention: for UIs that draw the loop.
+    getTape: function () { return tape; },
     measureLatency: measureLatency,
     setLatency: function (ms) { if (tape && ms > 0) { setLatency(ms); } },
     _nodes: null,

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- Second face for the same engine: minimal, monochrome, the loop drawn as
+     a graph. The tape-deck face stays at index.html.
+     No apple-mobile-web-app-capable on purpose: as a home-screen app, iOS
+     before 13.4 refuses the microphone. -->
+<title>tape / mono</title>
+<link rel="stylesheet" href="css/mono.css">
+</head>
+<body>
+
+<div id="app">
+
+  <div class="head">
+    <div class="brand">TAPE<span>/02</span></div>
+    <div class="status" id="status">off</div>
+    <div class="pw" id="power" role="button"><i></i><span id="pwText">off</span></div>
+    <div class="time" id="time">00.0</div>
+  </div>
+
+  <div class="graph" id="graph">
+    <canvas id="cv"></canvas>
+    <!-- Covers the graph while off: the first tap anywhere here powers on
+         (iOS only starts audio from a tap). -->
+    <div class="start" id="start" role="button">tap to start</div>
+  </div>
+
+  <div class="row sliders">
+    <div class="ctl" id="sSpeed">
+      <span class="name">speed</span><span class="val"></span>
+      <div class="track"><b class="mark"></b><b class="fill"></b><b class="thumb"></b></div>
+    </div>
+    <div class="ctl" id="sFeedback">
+      <span class="name">feedback</span><span class="val"></span>
+      <div class="track"><b class="fill"></b><b class="thumb"></b></div>
+    </div>
+    <div class="ctl" id="sAge">
+      <span class="name">age</span><span class="val"></span>
+      <div class="track"><b class="fill"></b><b class="thumb"></b></div>
+    </div>
+  </div>
+
+  <div class="row keys">
+    <div class="btn rec" id="rec" role="button">rec</div>
+    <div class="btn" id="play" role="button">play</div>
+    <div class="btn" id="clear" role="button">clear<small>hold</small><b class="prog"></b></div>
+  </div>
+
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/mono.js"></script>
+</body>
+</html>
