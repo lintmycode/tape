@@ -1,0 +1,16 @@
+{
+  "name": "tape",
+  "private": true,
+  "type": "module",
+  "description": "Analog-look tape loop machine for old iPad Safari / old Chrome. See specs/tape.md.",
+  "scripts": {
+    "css": "sass --no-source-map scss:css",
+    "css:watch": "sass --no-source-map --watch scss:css",
+    "dev": "node dev/serve.js",
+    "cert": "sh dev/make-cert.sh",
+    "test": "node dev/test-engine.js"
+  },
+  "devDependencies": {
+    "sass": "^1.109.0"
+  }
+}

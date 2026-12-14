@@ -1,0 +1,86 @@
+// Styles for the throwaway spike page (spike/index.html).
+// Old-browser rules from specs/tape.md apply: no grid, no gap, no custom
+// properties, no :is/:where. Spacing between buttons is done with margins.
+
+$cream: #efe6d0;
+$ink: #3a2a1c;
+$brown: #6b4a2f;
+$orange: #d9762b;
+$red: #b5301f;
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: $cream;
+  color: $ink;
+  font-family: "American Typewriter", "Courier New", Courier, monospace;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+ol {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+
+.keys {
+  margin-bottom: 12px;
+}
+
+button {
+  // 60px tall: comfortable to hit on a 7.9" iPad mini.
+  min-width: 110px;
+  height: 60px;
+  margin: 0 8px 8px 0;
+  padding: 0 14px;
+  border: 2px solid $ink;
+  border-radius: 6px;
+  background: $brown;
+  color: $cream;
+  font: inherit;
+  font-weight: bold;
+  -webkit-appearance: none;
+
+  &:active {
+    background: $orange;
+  }
+
+  &.red {
+    background: $red;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+#status {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+#log {
+  display: block;
+  width: 100%;
+  height: 260px;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 2px solid $ink;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: $ink;
+  font-family: Menlo, Courier, monospace;
+  font-size: 12px;
+}
+
+.small {
+  font-size: 13px;
+}
