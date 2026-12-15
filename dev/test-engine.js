@@ -195,7 +195,53 @@ for (const speed of [0.5, 2]) {
   check('PLAY on a blank tape does nothing', !E.getState().running);
 }
 
-// ---- G. demo tape and a fully worn machine ---------------------------------
+// ---- G. rewind after STOP (loop.html) and speeds below 0.5 -------------------
+{
+  const E = makeEngine();
+  const S = session(E);
+  const T = BLOCK * 24;
+  E.toggleRec(); S.run(T, sine); E.toggleRec();
+  S.run(BLOCK * 10, null);
+  const before = Float32Array.from(E._test.tape().subarray(0, T));
+  E.togglePlay(); E.rewind();
+  S.run(BLOCK * 2, null);
+  check('rewind: waits for the tape to run down', E.getState().head > 0 && E.getState().tapeSpeed > 0);
+  S.run(BLOCK * 30, null);
+  check('rewind: ends at the loop start', E.getState().head === 0);
+  E.togglePlay(); S.run(BLOCK * 10, null);
+  E.togglePlay(); E.rewind(); S.run(BLOCK, null);
+  E.togglePlay();
+  check('rewind: PLAY before it has run down starts from 0', E.getState().head === 0 && E.getState().running);
+  S.run(BLOCK * 30, null);
+  let diff = 0;
+  for (let k = 0; k < T; k++) diff = Math.max(diff, Math.abs(E._test.tape()[k] - before[k]));
+  check('rewind: leaves the recording alone', diff === 0);
+
+  E.setSpeed(0);
+  S.run(BLOCK * 30, null);
+  const at = E.getState().head;
+  S.run(BLOCK * 10, null);
+  check('speed 0: tape stands still, still in play, silent',
+    E.getState().head === at && E.getState().running && peak(S.out, S.out.length - BLOCK) === 0);
+  E.setSpeed(1); S.run(BLOCK * 20, null);
+  E.sleep(); E.erase();
+  check('erase works while off', E.getState().empty && peak(E._test.tape()) === 0);
+}
+{
+  const E = makeEngine();
+  const S = session(E);
+  const T = BLOCK * 24;
+  E.toggleRec(); S.run(T, () => 0.25); E.toggleRec();
+  S.run(BLOCK * 6, null);
+  E.setFade(0); E.setSpeed(0.2); S.run(BLOCK * 20, null);
+  E.toggleRec(); S.run(BLOCK * 24 * 6, () => 0.1); E.toggleRec(); S.run(BLOCK * 6, () => 0.1);
+  const tape = E._test.tape();
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < T; k++) { lo = Math.min(lo, tape[k]); hi = Math.max(hi, tape[k]); }
+  check('speed 0.2x: no holes or doubles in the recording', lo > 0.098 && hi < 0.102, `tape between ${lo.toFixed(4)} and ${hi.toFixed(4)}, want 0.1`);
+}
+
+// ---- H. demo tape and a fully worn machine ---------------------------------
 {
   const E = makeEngine();
   const S = session(E);

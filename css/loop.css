@@ -1,0 +1,425 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  src: url("../fonts/jetbrains-mono-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 500;
+  src: url("../fonts/jetbrains-mono-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter Tight";
+  font-weight: 300;
+  src: url("../fonts/inter-tight-300.woff2") format("woff2");
+}
+html {
+  height: 100%;
+  font-size: 90px;
+}
+
+body {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0a0a0a;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-text-size-adjust: 100%;
+  touch-action: none;
+}
+
+button {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#app {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  font-family: "JetBrains Mono", Menlo, "Courier New", Courier, monospace;
+  font-size: 0.12rem;
+  font-weight: 500;
+  -webkit-transition: background-color 220ms ease;
+  transition: background-color 220ms ease;
+}
+#app.idle {
+  background-color: #0a0a0a;
+  color: #ededed;
+}
+#app.rec {
+  background-color: #ff4a3d;
+  color: #0a0a0a;
+}
+#app.play {
+  background-color: #2bd46f;
+  color: #0a0a0a;
+}
+
+.header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4.13rem;
+  height: 1.42rem;
+}
+
+.tape {
+  position: absolute;
+  left: 0.24rem;
+  top: 0.32rem;
+  font-size: 0.13rem;
+  line-height: 2.3076923077;
+  letter-spacing: 0.24em;
+}
+
+.chip {
+  position: absolute;
+  right: 0.36rem;
+  top: 0.32rem;
+  height: 0.3rem;
+  padding: 0 0.14rem;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  border: 1.5px solid;
+  border-radius: 0.15rem;
+  font-size: 0.12rem;
+  line-height: 0.27rem;
+  white-space: nowrap;
+}
+.chip i {
+  display: inline-block;
+  width: 0.08rem;
+  height: 0.08rem;
+  margin-right: 0.1rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.chip span {
+  display: inline-block;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  vertical-align: middle;
+}
+
+.play .chip i {
+  border-radius: 0;
+}
+
+.time {
+  position: absolute;
+  left: 0.24rem;
+  top: 0.74rem;
+  font-size: 0.44rem;
+  line-height: 1;
+  white-space: nowrap;
+  font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+}
+.time .now {
+  letter-spacing: -0.01em;
+}
+.time .len {
+  margin-left: 0.1rem;
+  font-size: 0.22rem;
+}
+
+.idle .len {
+  color: #9a9a9a;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  right: 4.53rem;
+  top: 0;
+  bottom: 0;
+}
+
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6.4rem;
+  height: 6.4rem;
+  margin: -3.2rem 0 0 -3.2rem;
+}
+.ring canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+button.rec {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.32rem;
+  height: 2.32rem;
+  margin: -1.16rem 0 0 -1.16rem;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  border: 1.5px solid;
+  border-radius: 50%;
+  text-align: center;
+}
+button.rec .dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.14rem;
+  height: 0.14rem;
+  margin: -0.35rem 0 0 -0.07rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+button.rec .lbl,
+button.rec .hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+}
+button.rec .lbl {
+  margin-top: -0.13rem;
+  font-size: 0.2rem;
+  font-weight: 500;
+  line-height: 0.26rem;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+}
+button.rec .hint {
+  margin-top: 0.22rem;
+  font-size: 0.11rem;
+  font-weight: 400;
+  line-height: 0.14rem;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+}
+button.rec.dead {
+  opacity: 0.42;
+}
+
+#app.rec button.rec {
+  border-color: #0a0a0a;
+  background: #0a0a0a;
+  color: #ff4a3d;
+}
+
+.faders {
+  position: absolute;
+  right: 2px;
+  width: calc(4.13rem - 4px);
+  top: calc(1.42rem + 2px);
+  bottom: calc(1.1rem + 4px);
+}
+
+.fader {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc((100% - 4px) / 3);
+  outline: none;
+  cursor: ns-resize;
+}
+.fader:nth-child(2) {
+  left: calc((100% + 2px) / 3);
+}
+.fader:nth-child(3) {
+  left: calc((100% + 2px) / 3 * 2);
+}
+.fader .name,
+.fader .val {
+  position: absolute;
+  left: 0.14rem;
+  white-space: nowrap;
+}
+.fader .name {
+  top: 0.16rem;
+  font-size: 0.11rem;
+  line-height: 0.15rem;
+  letter-spacing: 0.2em;
+}
+.fader .val {
+  top: 0.37rem;
+  font-size: 0.26rem;
+  line-height: 0.31rem;
+  font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+}
+.fader .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  top: 0.8rem;
+}
+.fader .fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: currentColor;
+  opacity: 0.1;
+}
+.fader .level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  margin-bottom: -2px;
+  background: currentColor;
+}
+
+.buttons {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: calc(4.13rem - 4px);
+  height: 1.1rem;
+}
+
+.btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 2px) / 2);
+  height: 100%;
+  overflow: hidden;
+}
+.btn:nth-child(2) {
+  left: auto;
+  right: 0;
+}
+.btn::before, .btn.down::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: currentColor;
+  opacity: 0.1;
+}
+.btn span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  font-size: 0.12rem;
+  font-weight: 500;
+  line-height: 1.1rem;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-align: center;
+}
+.btn .hold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: currentColor;
+  opacity: 0.1;
+  -webkit-transform: scaleX(0);
+  transform: scaleX(0);
+  -webkit-transform-origin: 0 50%;
+  transform-origin: 0 50%;
+  -webkit-transition: -webkit-transform 120ms linear;
+  transition: transform 120ms linear;
+}
+.btn.holding .hold {
+  -webkit-transform: scaleX(1);
+  transform: scaleX(1);
+  -webkit-transition-duration: 700ms;
+  transition-duration: 700ms;
+}
+
+button:focus,
+.fader:focus {
+  outline: none;
+}
+
+.keys button:focus,
+.keys .fader:focus {
+  outline: 2px solid;
+  outline-offset: -6px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.portrait .header {
+  left: 0;
+  width: auto;
+  height: 0.9rem;
+}
+.portrait .tape {
+  left: 0.32rem;
+  top: 0.28rem;
+  line-height: 1.3076923077;
+}
+.portrait .chip {
+  left: 0.32rem;
+  right: auto;
+  top: 0.57rem;
+}
+.portrait .time {
+  left: auto;
+  right: 0.32rem;
+  top: 0.35rem;
+  font-size: 0.52rem;
+}
+.portrait .time .len {
+  font-size: 0.24rem;
+}
+.portrait .stage {
+  right: 0;
+  top: 0.9rem;
+  bottom: calc(3.6rem + 6px);
+}
+.portrait .faders {
+  left: 2px;
+  width: auto;
+  top: auto;
+  height: 2.5rem;
+}
+.portrait .fader .name,
+.portrait .fader .val {
+  left: 0.3rem;
+}
+.portrait .fader .val {
+  font-size: 0.28rem;
+}
+.portrait .buttons {
+  left: 2px;
+  width: auto;
+}

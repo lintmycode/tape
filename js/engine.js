@@ -40,6 +40,9 @@
   var tape = null;     // Float32Array, MAX_SECONDS long
   var maxLen = 0;
   var loopLen = 0;     // 0 = no loop yet (blank tape, or first take in progress)
+  // Bumped whenever the whole tape changes at once (blanked, demo loaded,
+  // loop closed), so a UI that draws the tape knows to redraw all of it.
+  var rev = 0;
 
   var powered = false;
   var hasMic = false;
@@ -49,6 +52,7 @@
   var running = false;   // transport: is the tape meant to be moving
   var recOn = false;     // REC key, as pressed (the write gate lags it, see below)
   var firstPass = false; // first take: tape running, loop length not known yet
+  var rewinding = false; // stopped, and to go back to the loop start: see rewind()
 
   var head = 0;          // fractional position on the tape, in samples
   var cur = 0;           // tape speed right now (glides towards the target)
@@ -154,6 +158,24 @@
     recOn = false;
     firstPass = false;
     demo = false;
+    rewinding = false;
+    rev++;
+    resetRing();
+  }
+
+  // After a STOP: next start is from the beginning of the loop, not from where
+  // the tape came to rest. A separate call because not every face wants it
+  // (the tape deck resumes where it stopped, like a real one). The jump waits
+  // until the tape has run down, so STOP keeps its pitch dive and an overdub
+  // in progress finishes writing at the right place.
+  function rewind() {
+    if (loopLen && !running) { rewinding = true; }
+  }
+
+  function toStart() {
+    rewinding = false;
+    head = 0;
+    cur = 0;
     resetRing();
   }
 
@@ -166,6 +188,7 @@
       return;
     }
     loopLen = n;
+    rev++;
     head -= n;
     if (head < 0 || head >= n) { head = 0; }
   }
@@ -213,6 +236,7 @@
     }
     loopLen = total;
     demo = true;
+    rev++;
   }
 
   // ---- the processor -------------------------------------------------------
@@ -232,6 +256,7 @@
       calibrate(inp, out, n);
       return;
     }
+    if (rewinding && cur === 0) { toStart(); }
 
     for (i = 0; i < n; i++) {
       s = inp[i];
@@ -525,6 +550,7 @@
       running = true;
       cur = speed;
     } else {
+      if (rewinding) { toStart(); } // pressed before the tape had run down
       running = true; // REC on a stopped loop also starts it
     }
     recOn = true;
@@ -537,12 +563,13 @@
       recOn = false;
       running = false;
     } else if (loopLen) {
+      if (rewinding) { toStart(); }
       running = true;
     }
   }
 
   function erase() {
-    if (!powered || !tape) { return; }
+    if (!tape) { return; } // works while off too: the tape outlives the power
     blank();
   }
 
@@ -569,6 +596,10 @@
       recording: recOn,
       firstPass: firstPass,
       empty: !loopLen && !firstPass,
+      rev: rev,
+      head: head,             // in samples, like loopSamples and maxSamples
+      loopSamples: loopLen,
+      maxSamples: maxLen,
       seconds: sr ? head / sr : 0,
       loopSeconds: sr ? loopLen / sr : 0,
       tapeSpeed: cur,
@@ -585,11 +616,16 @@
     sleep: sleep,
     toggleRec: toggleRec,
     togglePlay: togglePlay,
+    rewind: rewind,
     erase: erase,
-    setSpeed: function (v) { speed = clamp(v, 0.5, 2); },
+    // 0 holds the tape still without leaving play. Each face picks its own
+    // range: the tape deck's knob only goes down to 0.5.
+    setSpeed: function (v) { speed = clamp(v, 0, 2); },
     setFade: function (v) { fade = clamp(v, 0, 1); },
     setAge: function (v) { age = clamp(v, 0, 1); applyAge(); },
     getState: getState,
+    // The tape itself, read-only by convention: for UIs that draw the loop.
+    getTape: function () { return tape; },
     measureLatency: measureLatency,
     setLatency: function (ms) { if (tape && ms > 0) { setLatency(ms); } },
     _nodes: null,

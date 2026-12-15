@@ -1,0 +1,500 @@
+// Loop: the ring face (loop.html). Design B3, specs/loop-ui/.
+//
+// The design is drawn for 1133x744 (landscape) and 744x1133 (portrait). The
+// iPad mini 3 has less than that, so js/loop.js sets the root font size to
+// 100px x scale and every size here goes through r(): r(232) is "232 design
+// pixels". Hairlines stay in real pixels.
+//
+// Old-browser rules (specs/tape.md): no grid, no gap, no custom properties, no
+// :is/:where, no clamp. Hence absolute positions instead of the prototype's
+// grid, and one class per state instead of its variables.
+
+@use "sass:math";
+
+$mono: "JetBrains Mono", Menlo, "Courier New", Courier, monospace;
+$num: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+$idle: #0a0a0a;
+$rec: #ff4a3d;
+$play: #2bd46f;
+$light: #ededed;
+$dark: #0a0a0a;
+$sub: #9a9a9a;     // loop length while idle; plain ink in the other states
+
+$stroke: 1.5px;
+$hair: 2px;        // gaps in the control block
+
+$side-w: 413;
+$header-h: 142;
+$header-h-portrait: 90;
+$btn-h: 110;
+$faders-h-portrait: 250;
+$fhead-h: 80;      // fader name and value; the track starts below
+
+@function r($px) {
+  @return math.div($px, 100) * 1rem;
+}
+
+// Self-hosted, latin only, one file per weight (Chrome 49 has no variable
+// fonts). Licences next to the files.
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  src: url("../fonts/jetbrains-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 500;
+  src: url("../fonts/jetbrains-mono-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter Tight";
+  font-weight: 300;
+  src: url("../fonts/inter-tight-300.woff2") format("woff2");
+}
+
+// The state's ink at 10 %: what the design calls "tint".
+@mixin tint {
+  background: currentColor;
+  opacity: 0.1;
+}
+
+@mixin cover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+@mixin digits {
+  font-family: $num;
+  font-weight: 300;
+  // Digits must not shuffle sideways as they change.
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+}
+
+html {
+  height: 100%;
+  font-size: 90px; // until js/loop.js has measured the screen
+}
+
+body {
+  // fixed + hidden: stops iOS rubber-band scrolling.
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: $idle;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-text-size-adjust: 100%;
+  touch-action: none;
+}
+
+button {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#app {
+  @include cover;
+  font-family: $mono;
+  // The root size is a unit (about 90px), not a text size: without this every
+  // line of text is spaced as if it were that tall.
+  font-size: r(12);
+  font-weight: 500;
+  -webkit-transition: background-color 220ms ease;
+  transition: background-color 220ms ease;
+
+  // The whole screen is the state. Everything else uses currentColor.
+  &.idle { background-color: $idle; color: $light; }
+  &.rec { background-color: $rec; color: $dark; }
+  &.play { background-color: $play; color: $dark; }
+}
+
+// ---- header -----------------------------------------------------------------
+
+.header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: r($side-w);
+  height: r($header-h);
+}
+
+.tape {
+  position: absolute;
+  left: r(24);
+  top: r(32);
+  font-size: r(13);
+  line-height: math.div(30, 13);
+  letter-spacing: 0.24em;
+}
+
+.chip {
+  position: absolute;
+  right: r(36);
+  top: r(32);
+  height: r(30);
+  padding: 0 r(14);
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  border: $stroke solid;
+  border-radius: r(15);
+  font-size: r(12);
+  line-height: r(27);
+  white-space: nowrap;
+
+  i {
+    display: inline-block;
+    width: r(8);
+    height: r(8);
+    margin-right: r(10);
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+  }
+
+  span {
+    display: inline-block;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    vertical-align: middle;
+  }
+}
+
+// Square when playing: the state must not depend on colour alone.
+.play .chip i {
+  border-radius: 0;
+}
+
+.time {
+  position: absolute;
+  left: r(24);
+  top: r(74);
+  font-size: r(44);
+  line-height: 1;
+  white-space: nowrap;
+  @include digits;
+
+  .now {
+    letter-spacing: -0.01em;
+  }
+
+  .len {
+    margin-left: r(10);
+    font-size: r(22);
+  }
+}
+
+.idle .len {
+  color: $sub;
+}
+
+// ---- ring -------------------------------------------------------------------
+
+.stage {
+  position: absolute;
+  left: 0;
+  right: r($side-w + 40);
+  top: 0;
+  bottom: 0;
+}
+
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: r(640);
+  height: r(640);
+  margin: r(-320) 0 0 r(-320);
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+// `.rec` alone is also the recording state on #app, hence `button`.
+button.rec {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: r(232);
+  height: r(232);
+  margin: r(-116) 0 0 r(-116);
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  border: $stroke solid;
+  border-radius: 50%;
+  text-align: center;
+
+  .dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: r(14);
+    height: r(14);
+    margin: r(-35) 0 0 r(-7);
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .lbl,
+  .hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+  }
+
+  .lbl {
+    margin-top: r(-13);
+    font-size: r(20);
+    font-weight: 500;
+    line-height: r(26);
+    letter-spacing: 0.4em;
+    text-indent: 0.4em; // letter-spacing also trails the last letter: re-centre
+  }
+
+  .hint {
+    margin-top: r(22);
+    font-size: r(11);
+    font-weight: 400;
+    line-height: r(14);
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+  }
+
+  // No microphone: there, but it does nothing.
+  &.dead {
+    opacity: 0.42;
+  }
+}
+
+#app.rec button.rec {
+  border-color: $dark;
+  background: $dark;
+  color: $rec;
+}
+
+// ---- faders -----------------------------------------------------------------
+
+.faders {
+  position: absolute;
+  right: $hair;
+  width: calc(#{r($side-w)} - #{2 * $hair});
+  top: calc(#{r($header-h)} + #{$hair});
+  bottom: calc(#{r($btn-h)} + #{2 * $hair});
+}
+
+.fader {
+  // The whole column takes the finger, not just the track.
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc((100% - #{2 * $hair}) / 3);
+  outline: none;
+  cursor: ns-resize;
+
+  &:nth-child(2) { left: calc((100% + #{$hair}) / 3); }
+  &:nth-child(3) { left: calc((100% + #{$hair}) / 3 * 2); }
+
+  .name,
+  .val {
+    position: absolute;
+    left: r(14);
+    white-space: nowrap;
+  }
+
+  .name {
+    top: r(16);
+    font-size: r(11);
+    line-height: r(15);
+    letter-spacing: 0.2em;
+  }
+
+  .val {
+    top: r(37);
+    font-size: r(26);
+    line-height: r(31);
+    @include digits;
+  }
+
+  .track {
+    @include cover;
+    top: r($fhead-h);
+  }
+
+  .fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    @include tint;
+  }
+
+  .level {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    margin-bottom: -2px; // centred on the value
+    background: currentColor;
+  }
+}
+
+// ---- buttons ----------------------------------------------------------------
+
+.buttons {
+  position: absolute;
+  right: $hair;
+  bottom: $hair;
+  width: calc(#{r($side-w)} - #{2 * $hair});
+  height: r($btn-h);
+}
+
+.btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - #{$hair}) / 2);
+  height: 100%;
+  overflow: hidden;
+
+  &:nth-child(2) {
+    left: auto;
+    right: 0;
+  }
+
+  // Resting tint, and one more layer of it while pressed.
+  &::before,
+  &.down::after {
+    content: "";
+    @include cover;
+    @include tint;
+  }
+
+  span {
+    @include cover;
+    font-size: r(12);
+    font-weight: 500;
+    line-height: r($btn-h);
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    text-align: center;
+  }
+
+  // Hold-to-clear sweep. Moved with a transform so it stays smooth while the
+  // main thread is busy with audio. 700 ms must match HOLD_MS in js/loop.js.
+  .hold {
+    @include cover;
+    @include tint;
+    -webkit-transform: scaleX(0);
+    transform: scaleX(0);
+    -webkit-transform-origin: 0 50%;
+    transform-origin: 0 50%;
+    -webkit-transition: -webkit-transform 120ms linear;
+    transition: transform 120ms linear;
+  }
+
+  &.holding .hold {
+    -webkit-transform: scaleX(1);
+    transform: scaleX(1);
+    -webkit-transition-duration: 700ms;
+    transition-duration: 700ms;
+  }
+}
+
+// Keyboard focus, desktop only in practice.
+button:focus,
+.fader:focus {
+  outline: none;
+}
+
+.keys button:focus,
+.keys .fader:focus {
+  outline: 2px solid;
+  outline-offset: -6px;
+}
+
+// Read by screen readers only.
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+// ---- portrait ---------------------------------------------------------------
+
+.portrait {
+  .header {
+    left: 0;
+    width: auto;
+    height: r($header-h-portrait);
+  }
+
+  .tape {
+    left: r(32);
+    top: r(28);
+    line-height: math.div(17, 13);
+  }
+
+  .chip {
+    left: r(32);
+    right: auto;
+    top: r(57);
+  }
+
+  .time {
+    left: auto;
+    right: r(32);
+    top: r(35);
+    font-size: r(52);
+
+    .len { font-size: r(24); }
+  }
+
+  .stage {
+    right: 0;
+    top: r($header-h-portrait);
+    bottom: calc(#{r($btn-h + $faders-h-portrait)} + #{3 * $hair});
+  }
+
+  .faders {
+    left: $hair;
+    width: auto;
+    top: auto;
+    height: r($faders-h-portrait);
+  }
+
+  .fader {
+    .name,
+    .val { left: r(30); }
+    .val { font-size: r(28); }
+  }
+
+  .buttons {
+    left: $hair;
+    width: auto;
+  }
+}

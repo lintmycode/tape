@@ -1,6 +1,6 @@
 # tape — analog-look loop machine
 
-Status: built 2026-12-14 (engine, panel, dev tooling). Spike passed on the iPad; the machine itself is tested in desktop Chrome and by `npm test`, not yet played on the iPad.
+Status: tape deck built 2026-12-14 and confirmed working on the iPad. Second face, Loop, built 2026-12-15, not yet tried on the iPad.
 
 ## What it is
 
@@ -44,7 +44,7 @@ Rules for all code:
 - **CSS:** flexbox with `-webkit-` prefixes. No grid, `gap`, `:is`/`:where`,
   `clamp`, `aspect-ratio`, custom properties.
 - **Build:** SCSS compiled with the `sass` CLI (only dev dependency). No bundler.
-- No CDN, no web fonts, no image files. Panel is DOM + CSS gradients + inline SVG.
+- No CDN, no web fonts (except `loop.html`, self-hosted), no image files. Panel is DOM + CSS gradients + inline SVG.
 
 Deviations from the global defaults, on purpose: no Pico CSS (v2 relies on
 `:where`/`:is`, Safari 14+) and no ES modules (missing on iOS 9/10.0).
@@ -140,13 +140,50 @@ warm backlit VU meter, mechanical counter digits. Labels in American Typewriter
 Reels and needle move with `-webkit-transform: rotate()` from one
 `requestAnimationFrame` loop; the needle has a little inertia.
 
+## Second face: Loop (`loop.html`)
+
+Added 2026-12-15 from the design handoff B3, kept in `specs/loop-ui/` (its
+README and tokens; the zip's prototype and screenshots are not in the repo).
+The tape deck stays as it is at `index.html`; this is another page on the same
+engine. The handoff is the spec for look and behaviour. What differs, and why:
+
+- **Ported, not copied.** The prototype uses grid, custom properties, pointer
+  events and modern JS, none of which run on the target. No `createLoopUI()`
+  push API either: `js/loop.js` reads `getState()` once per frame.
+- **Ring on a canvas, not SVG.** Audio runs on the main thread, and restyling
+  160 elements a frame is too much for an iPad mini 3.
+- **Scaled.** The design is for 1133×744; the mini 3 shows about 1024×698 in
+  Safari. One scale for everything, set as the root font size; every SCSS size
+  goes through `r()`.
+- **First tap on REC opens the mic and does not record** (hint TAP TO START →
+  ALLOW MIC → NEW LOOP). The design has no power button, but iOS needs a tap
+  to start audio, and recording straight from the permission dialog would put
+  that tap on the tape.
+- **Extra hints:** MIC REFUSED, NO MIC (REC dimmed, demo tape on PLAY), NO AUDIO.
+- **Ray length is `peak^0.55`,** not the plain peak: mic takes are quiet.
+- **Faders:** a drag that starts on the name or value moves the level from
+  where it is; on the track it jumps to the finger, as designed.
+- **Screen stays awake** only where the Wake Lock API exists. iOS 12 has none:
+  set Auto-Lock to Never by hand.
+- **Fonts are in the repo** (`fonts/`, latin subset, one woff2 per weight,
+  OFL), an exception to "no web fonts". No CDN.
+
+Engine additions for it: `rewind()` (STOP goes back to 0; the deck does not
+call it and still resumes in place), speeds down to 0, `erase()` while off,
+`getTape()`, and `rev`, `head`, `loopSamples`, `maxSamples` in `getState()`.
+
 ## Files
 
 ```
 index.html
 scss/tape.scss      → css/tape.css
 js/engine.js        audio: context, mic, tape, processor
-js/panel.js         controls, reels, VU, counter, status label
+js/panel.js         tape deck: controls, reels, VU, counter, status label
+loop.html           second face: the ring
+scss/loop.scss      → css/loop.css
+js/loop.js          ring face: ring, faders, buttons, state colours
+fonts/              JetBrains Mono, Inter Tight (loop.html only) + licences
+specs/loop-ui/      design handoff for loop.html
 dev/serve.js        local dev server (HTTP + HTTPS for the iPad)
 dev/make-cert.sh    dev certificate
 dev/test-engine.js  engine tests, run with npm test
