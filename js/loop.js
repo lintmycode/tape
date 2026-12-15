@@ -1,5 +1,5 @@
 /*
- * Loop: the ring face (loop.html). Design B3, specs/loop-ui/README.md.
+ * Loop: the ring face (index.html). Design B3, specs/loop-ui/README.md.
  * Same engine as the tape deck (js/engine.js).
  *
  * ES5 ONLY: must parse on iOS 12 Safari and Chrome 49. No libraries.

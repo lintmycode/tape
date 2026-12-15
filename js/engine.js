@@ -1,6 +1,6 @@
 /*
  * tape engine: audio context, microphone, the tape, and the one processor
- * that reads and writes it. No DOM in here; js/panel.js draws and calls in.
+ * that reads and writes it. No DOM in here; js/loop.js draws and calls in.
  * Design: specs/tape.md ("Audio engine").
  *
  * ES5 ONLY: must parse on iOS 12 Safari and Chrome 49.

@@ -14,8 +14,8 @@ Spec and decisions: `specs/tape.md`. Read it before changing anything.
 
 ## Hosting
 
-GitHub Pages from `main` (public repo): https://lintmycode.github.io/tape/ (deck),
-`/tape/loop.html` (Loop). Merging to `main` is the deploy. Everything in the repo
+GitHub Pages from `main` (public repo): https://lintmycode.github.io/tape/ (Loop;
+`loop.html` only redirects there for old links). Merging to `main` is the deploy. Everything in the repo
 is public, `dev/` and `specs/` included: no secrets, keys or private details in it.
 
 ## Commands
@@ -59,24 +59,23 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
 
 ## Layout
 
-- `index.html`, `js/engine.js`, `js/panel.js`: the machine. The engine has no
-  DOM code; the panel only calls `window.TapeEngine` and reads `getState()`
-  once per frame. Engine internals are explained in the spec ("Audio engine").
-- `loop.html`, `js/loop.js`, `scss/loop.scss`: second face on the same engine
-  (a ring of rays; the whole screen's colour is the state). Design handoff in
+- `index.html`, `js/loop.js`, `scss/loop.scss`: Loop, the page (a ring of
+  rays; the whole screen's colour is the state). `js/engine.js`: the audio,
+  no DOM code; the page only calls `window.TapeEngine` and reads `getState()`
+  once per frame. Engine internals are explained in the spec ("Audio engine"). Design handoff in
   `specs/loop-ui/`; deviations from it are listed in `specs/tape.md`. All sizes
   are design pixels through `r()`, scaled by the root font size that `loop.js`
   sets. Any new text needs its own `font-size`/`line-height`: the root is ~90px.
-- The tape deck at `index.html` is to be kept as it is. Engine changes must not
-  alter it: what only Loop wants is a separate call (`rewind()`, `setGate()`,
-  `setClean()`, `setMix()`, `setDecay()`, `setLength()`, `setFilter()`).
+- The tape deck (the first face, `js/panel.js`) was removed on 2026-12-15 at
+  Nuno's request; it is in git up to `434ea54`. The engine still keeps its
+  defaults (tape colouring, AGE, FADE), which Loop switches off with
+  `setClean()` and friends; the tests still cover them.
 - Loop behaves like tape but must not sound like it: no colouring of playback
   (FILTER is the one exception, and does nothing when open).
   Its AGE fader was removed on purpose and is parked, not dead: see
   "Parked: AGE" in `specs/tape.md`. Do not delete the engine's AGE code.
-- `fonts/`: self-hosted, only for `loop.html`.
-- `scss/` → `css/`: styles. The panel is a fixed 1000×620 design, absolutely
-  positioned, scaled to the window by `panel.js`.
+- `fonts/`: self-hosted.
+- `scss/` → `css/`: styles.
 - `dev/`: dev server, certificate script, engine tests, iPad reader. Node, so
   not bound by the ES5 rule.
 - `spike/`: build step 0, kept as a device diagnostic (`/spike/`): on-page log
@@ -93,9 +92,9 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
 
 ## Status (2026-12-15)
 
-Tape deck (`index.html`) built and confirmed working on the iPad by Nuno.
-Loop (`loop.html`) built from design handoff B3, confirmed working on the iPad by Nuno (2026-12-15). Passing: `npm test`, ES5
-parse, and headless Chrome runs of both pages with a fake mic (touch, two
+Loop (`index.html`) built from design handoff B3 and confirmed working on the
+iPad by Nuno (2026-12-15), from GitHub Pages. Passing: `npm test`, ES5
+parse, and headless Chrome runs of the page with a fake mic (touch, two
 fingers, mouse, both orientations at iPad mini 3 size).
 
 An earlier minimal face (`mono.html`) is on the unmerged branch

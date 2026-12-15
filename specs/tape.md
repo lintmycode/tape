@@ -1,6 +1,9 @@
 # tape — analog-look loop machine
 
-Status: tape deck built 2026-12-14 and confirmed working on the iPad. Second face, Loop, built 2026-12-15 and confirmed working on the iPad (from GitHub Pages).
+> **2026-12-15:** the tape deck face was removed; Loop (below, "Loop") is the
+> page. The deck's sections are kept for the engine they describe.
+
+Status: tape deck built 2026-12-14 (removed 2026-12-15). Loop built 2026-12-15 and confirmed working on the iPad (from GitHub Pages).
 
 ## What it is
 
@@ -15,7 +18,7 @@ No accounts, no saving, no menus.
 2. Target device: **iPad mini 3 on iOS 12.5.x** (its last supported version),
    in Safari. Mic recording works there.
 3. Hosting: **GitHub Pages** from `main` (public repo, Nuno 2026-12-15), at
-   https://lintmycode.github.io/tape/ (deck) and `/tape/loop.html` (Loop). Mic access
+   https://lintmycode.github.io/tape/ (Loop). Mic access
    is refused on plain HTTP (except `localhost`), so iPad testing also goes
    through HTTPS: locally with `npm run dev` and a private dev CA installed on
    the iPad (see CLAUDE.md). Deploy = merge to `main`; no build (compiled `css/`
@@ -46,7 +49,7 @@ Rules for all code:
 - **CSS:** flexbox with `-webkit-` prefixes. No grid, `gap`, `:is`/`:where`,
   `clamp`, `aspect-ratio`, custom properties.
 - **Build:** SCSS compiled with the `sass` CLI (only dev dependency). No bundler.
-- No CDN, no web fonts (except `loop.html`, self-hosted), no image files. Panel is DOM + CSS gradients + inline SVG.
+- No CDN, no web fonts (except Loop's, self-hosted), no image files. Panel is DOM + CSS gradients + inline SVG.
 
 Deviations from the global defaults, on purpose: no Pico CSS (v2 relies on
 `:where`/`:is`, Safari 14+) and no ES modules (missing on iOS 9/10.0).
@@ -142,12 +145,13 @@ warm backlit VU meter, mechanical counter digits. Labels in American Typewriter
 Reels and needle move with `-webkit-transform: rotate()` from one
 `requestAnimationFrame` loop; the needle has a little inertia.
 
-## Second face: Loop (`loop.html`)
+## Loop (`index.html`, was `loop.html`)
 
 Added 2026-12-15 from the design handoff B3, kept in `specs/loop-ui/` (its
 README and tokens; the zip's prototype and screenshots are not in the repo).
-The tape deck stays as it is at `index.html`; this is another page on the same
-engine. The handoff is the spec for look and behaviour. What differs, and why:
+Since 2026-12-15 it is the only face: the tape deck described above was
+removed at Nuno's request (in git up to `434ea54`); `loop.html` now only
+redirects to `index.html`. Same engine. The handoff is the spec for look and behaviour. What differs, and why:
 
 - **Ported, not copied.** The prototype uses grid, custom properties, pointer
   events and modern JS, none of which run on the target. No `createLoopUI()`
@@ -220,7 +224,7 @@ flutter, saturation, and the dulling of old layers. To bring it back on Loop:
 
 1. `js/loop.js`: replace `E.setClean(true)` with
    `makeFader('age', 'AGE', 0.5, percent, percentSpoken, function (v) { E.setAge(v); return v; });`
-2. `loop.html`: one more `<div class="fader" id="age"></div>`.
+2. `index.html`: one more `<div class="fader" id="age"></div>`.
 3. `scss/loop.scss`: one more column in `.fader` (the 5s and the 4s).
 
 The last commit with all of it working is `d239935`. Ideas from when it was
@@ -230,15 +234,13 @@ parked: leave the hiss out (it is the only part that adds noise: -58 dBFS at
 ## Files
 
 ```
-index.html
-scss/tape.scss      → css/tape.css
-js/engine.js        audio: context, mic, tape, processor
-js/panel.js         tape deck: controls, reels, VU, counter, status label
-loop.html           second face: the ring
+index.html          Loop: the ring
+loop.html           redirect to index.html (old links)
 scss/loop.scss      → css/loop.css
-js/loop.js          ring face: ring, faders, buttons, state colours
-fonts/              JetBrains Mono, Inter Tight (loop.html only) + licences
-specs/loop-ui/      design handoff for loop.html
+js/engine.js        audio: context, mic, tape, processor
+js/loop.js          ring, faders, buttons, state colours
+fonts/              JetBrains Mono, Inter Tight + licences
+specs/loop-ui/      design handoff for Loop
 dev/serve.js        local dev server (HTTP + HTTPS for the iPad)
 dev/make-cert.sh    dev certificate
 dev/test-engine.js  engine tests, run with npm test
