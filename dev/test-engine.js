@@ -241,7 +241,44 @@ for (const speed of [0.5, 2]) {
   check('speed 0.2x: no holes or doubles in the recording', lo > 0.098 && hi < 0.102, `tape between ${lo.toFixed(4)} and ${hi.toFixed(4)}, want 0.1`);
 }
 
-// ---- H. demo tape and a fully worn machine ---------------------------------
+// ---- H. noise gate -----------------------------------------------------------
+{
+  let seed = 1;
+  const hiss = (level) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff - 1) * level;
+  const rms = (a, from, to) => { let e = 0; for (let i = from; i < to; i++) e += a[i] * a[i]; return Math.sqrt(e / (to - from)); };
+  const T = BLOCK * 24;
+  const record = (on, input, blocks = 24) => {
+    const E = makeEngine();
+    E.setGate(on);
+    const S = session(E);
+    S.run(BLOCK * 24, () => hiss(0.003)); // a second of room before REC
+    const from = S.t;
+    const L = Math.round(E.getState().latencyMs / 1000 * SR);
+    E.toggleRec(); S.run(BLOCK * blocks, (t) => input(t - from)); E.toggleRec();
+    S.run(BLOCK * 6, () => hiss(0.003));
+    return { tape: E._test.tape(), L };
+  };
+  const off = rms(record(false, () => hiss(0.003)).tape, 5000, T - 5000);
+  const on = rms(record(true, () => hiss(0.003)).tape, 5000, T - 5000);
+  const cut = 20 * Math.log10(off / on);
+  check('gate: room noise stays off the tape', cut > 15, `${cut.toFixed(0)} dB less`);
+
+  // A quiet note out of silence: whole, from its first milliseconds.
+  const note = (t) => hiss(0.003) + (t >= T / 2 ? 0.05 * Math.sin(2 * Math.PI * 220 * t / SR) : 0);
+  const a = record(false, note), b = record(true, note);
+  const start = T / 2 - a.L;
+  const early = rms(b.tape, start + 48, start + 480) / rms(a.tape, start + 48, start + 480);
+  const body = rms(b.tape, start + 480, T - a.L) / rms(a.tape, start + 480, T - a.L);
+  check('gate: a quiet note passes whole', early > 0.9 && body > 0.99, `first 10 ms ${early.toFixed(2)}, rest ${body.toFixed(3)}`);
+
+  // A long, quiet, steady note must not be learnt as noise.
+  const drone = (t) => 0.015 * Math.sin(2 * Math.PI * 220 * t / SR);
+  const d = record(true, drone, 24 * 20).tape;
+  const late = rms(d, T * 18, T * 19) / rms(d, T, T * 2);
+  check('gate: a 20 s drone does not fade', late > 0.98, late.toFixed(3));
+}
+
+// ---- I. demo tape and a fully worn machine ---------------------------------
 {
   const E = makeEngine();
   const S = session(E);

@@ -77,6 +77,11 @@
   var ringLen = 1, headRing = null, gateRing = null, ringPos = 0;
   var wpPrev = 0, recGain = 0, prevIn = 0;
 
+  // Noise gate on what REC writes, off unless a face asks for it. See gate().
+  var gateOn = false;
+  var noise = 0.002;     // peak level of the room with nobody playing
+  var gEnv = 0, gGain = 1, gRel = 1, gOpen = 1, gClose = 1;
+
   // Peak levels of the most recent audio block, for the VU meter.
   var inPeak = 0, outPeak = 0;
   var cal = null;        // latency measurement in progress
@@ -100,6 +105,9 @@
     cur = 0;
     glideK = 1 - Math.exp(-1 / (GLIDE_MS / 1000 * sr));
     rampStep = 1 / (RAMP_MS / 1000 * sr);
+    gRel = Math.exp(-1 / (0.08 * sr));       // level follower lets go over 80 ms
+    gOpen = 1 - Math.exp(-1 / (0.001 * sr)); // opens in 1 ms, not to blunt attacks
+    gClose = 1 - Math.exp(-1 / (0.05 * sr)); // closes in 50 ms, not to chop endings
     // ?lat=<ms> overrides the round-trip latency, for tuning on a device.
     setLatency(lat > 0 ? lat : BUFFER_SIZE * 2 / sr * 1000 + EXTRA_LATENCY_MS);
     applyAge();
@@ -239,6 +247,40 @@
     rev++;
   }
 
+  // ---- noise gate ----------------------------------------------------------
+  // The raw mic always hears the room, and every overdub pass writes that onto
+  // the tape again. So while nothing louder than the room comes in, REC writes
+  // next to nothing. It only touches what is recorded, never the playback.
+
+  // Once per block: learn how loud the room is. The quietest block wins at
+  // once; a louder room is believed only slowly. Not while the loop plays
+  // (that is our own speaker), and only up to a low ceiling while recording,
+  // or a long quiet note would be taken for noise and fade away.
+  function learnNoise(peak) {
+    var top = 0;
+    if (peak < noise) {
+      noise = Math.max(peak, 0.0002);
+    } else if (recOn) {
+      top = 0.004;
+    } else if (cur === 0) {
+      top = 0.01;
+    }
+    if (noise < top) { noise = Math.min(noise * (recOn ? 1.01 : 1.05), peak, top); }
+  }
+
+  // One input sample through the gate. Fully open from 10 dB above the room;
+  // below that it turns down steeply, rather than switching off.
+  function gate(s) {
+    var a = s < 0 ? -s : s;
+    var x;
+    gEnv *= gRel;
+    if (a > gEnv) { gEnv = a; }
+    x = gEnv / (noise * 3);
+    x = x >= 1 ? 1 : Math.max(0.03, x * x * x);
+    gGain += (x - gGain) * (x > gGain ? gOpen : gClose);
+    return s * gGain;
+  }
+
   // ---- the processor -------------------------------------------------------
 
   function onAudio(e) {
@@ -262,6 +304,7 @@
       s = inp[i];
       a = s < 0 ? -s : s;
       if (a > pin) { pin = a; }
+      if (gateOn) { s = gate(s); }
 
       // -- tape speed, with inertia, wow and flutter
       target = running ? speed : 0;
@@ -365,6 +408,7 @@
         }
       }
     }
+    if (hasMic) { learnNoise(pin); }
     inPeak = pin;
     outPeak = pout;
   }
@@ -622,6 +666,7 @@
     // range: the tape deck's knob only goes down to 0.5.
     setSpeed: function (v) { speed = clamp(v, 0, 2); },
     setFade: function (v) { fade = clamp(v, 0, 1); },
+    setGate: function (on) { gateOn = !!on; },
     setAge: function (v) { age = clamp(v, 0, 1); applyAge(); },
     getState: getState,
     // The tape itself, read-only by convention: for UIs that draw the loop.

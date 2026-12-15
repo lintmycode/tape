@@ -450,6 +450,9 @@
   makeFader('age', 'AGE', 0.5, percent, percentSpoken,
     function (v) { E.setAge(v); return v; });
 
+  // Keeps the room's noise off the tape. ?nogate to hear it without.
+  E.setGate(!/[?&]nogate\b/.test(window.location.search));
+
   // ---- page behaviour ------------------------------------------------------
 
   // Not a document: no scrolling, rubber-banding or pinch zoom.

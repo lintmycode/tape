@@ -180,7 +180,13 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
 - **Fonts are in the repo** (`fonts/`, latin subset, one woff2 per weight,
   OFL), an exception to "no web fonts". No CDN.
 
-Engine additions for it: `rewind()` (STOP goes back to 0; the deck does not
+- **Noise gate on recording** (2026-12-15, "gets noisy fast"). The raw mic
+  hears the room, and overdubbing writes it again on every pass. The engine
+  learns the room's level and, while nothing 10 dB louder comes in, REC writes
+  almost nothing. Playback is untouched, so AGE's hiss stays. On for Loop, off
+  for the tape deck (`setGate()`); `?nogate` turns it off to compare.
+
+Engine additions for it: `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
 call it and still resumes in place), speeds down to 0, `erase()` while off,
 `getTape()`, and `rev`, `head`, `loopSamples`, `maxSamples` in `getState()`.
 
