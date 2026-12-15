@@ -14,10 +14,12 @@ No accounts, no saving, no menus.
 1. It is a **mic looper** (record, loop, overdub), not a sample/pattern player.
 2. Target device: **iPad mini 3 on iOS 12.5.x** (its last supported version),
    in Safari. Mic recording works there.
-3. Hosting: **jaws** (likely), as static files on an **HTTPS** vhost. Mic access
+3. Hosting: **GitHub Pages** from `main` (public repo, Nuno 2026-12-15), at
+   https://lintmycode.github.io/tape/ (deck) and `/tape/loop.html` (Loop). Mic access
    is refused on plain HTTP (except `localhost`), so iPad testing also goes
    through HTTPS: locally with `npm run dev` and a private dev CA installed on
-   the iPad (see CLAUDE.md). Domain and deploy steps on jaws not decided yet.
+   the iPad (see CLAUDE.md). Deploy = merge to `main`; no build (compiled `css/`
+   is in the repo). `.nojekyll` keeps Pages from running Jekyll over the files.
 
 ## Support
 
@@ -275,5 +277,4 @@ Export/save, multiple tracks, reverse, stereo, tempo sync, MIDI, loading your ow
 
 ## Open questions
 
-1. Domain / vhost on jaws, and how it gets deployed there.
-2. Which "old Chrome" matters in practice (desktop or an Android tablet, roughly which version)? The spec assumes 49+.
+1. Which "old Chrome" matters in practice (desktop or an Android tablet, roughly which version)? The spec assumes 49+.

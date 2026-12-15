@@ -12,6 +12,12 @@ Spec and decisions: `specs/tape.md`. Read it before changing anything.
 - No Pico CSS and no ES modules in the page (both break on the targets). SCSS still applies.
 - Mic needs HTTPS (or `localhost`), and on iOS a Safari tab, not a home-screen app.
 
+## Hosting
+
+GitHub Pages from `main` (public repo): https://lintmycode.github.io/tape/ (deck),
+`/tape/loop.html` (Loop). Merging to `main` is the deploy. Everything in the repo
+is public, `dev/` and `specs/` included: no secrets, keys or private details in it.
+
 ## Commands
 
 - `npm test`: engine tests.
@@ -99,4 +105,5 @@ Open:
 - Loop not yet tried on the iPad (ring smoothness at 2x retina, fader feel).
 - iOS 12 cannot keep the screen awake from a page: Auto-Lock by hand.
 - Latency default is still an estimate; `TapeEngine.measureLatency` gives the real figure.
-- Hosting is likely jaws; domain and deploy not decided.
+- Loop on the iPad: the mic gives pure silence (zeros, track live) while the
+  deck on the same engine records fine. Under investigation.
