@@ -268,12 +268,20 @@
     });
   }
 
+  // On a fresh page the first tap opens the microphone and the second records,
+  // hence DOUBLE TAP TO REC. The second can land before the microphone is
+  // there (iOS asks for permission on every load): then it is remembered and
+  // frame() starts the take as soon as it can.
+  var armed = false;
+
   function rec() {
-    // The first tap only opens the microphone (toggleRec does nothing until it
-    // is there). Recording does not start by itself when the permission
-    // dialog closes: that would put the tap on "Allow" on the tape.
-    if (!E.getState().powered) { E.power(); }
-    E.toggleRec();
+    var st = E.getState();
+    if (st.powered && st.mic === 'asking') {
+      armed = true;
+      return;
+    }
+    if (!st.powered) { E.power(); }
+    E.toggleRec(); // does nothing until the microphone is there
   }
 
   function transport() {
@@ -298,6 +306,7 @@
     clearKey.classList.add('holding');
     clearTimer = setTimeout(function () {
       clearKey.classList.remove('holding');
+      armed = false;
       E.erase();
       if (navigator.vibrate) { navigator.vibrate(20); }
       say('Tape cleared');
@@ -425,6 +434,7 @@
   function percent(v) { return Math.round(v * 100) + '%'; }
   function percentSpoken(v) { return Math.round(v * 100) + ' percent'; }
 
+  // All three start in the middle.
   // 0 to 2x, 1x in the middle, where it catches (2 % either way).
   makeFader('speed', 'SPEED', 0.5,
     function (v) { return (v * 2).toFixed(2) + '×'; },
@@ -435,9 +445,9 @@
       return v;
     });
   // FEEDBACK is the engine's FADE: how much of the old layer survives a pass.
-  makeFader('feedback', 'FEEDBACK', 0.85, percent, percentSpoken,
+  makeFader('feedback', 'FEEDBACK', 0.5, percent, percentSpoken,
     function (v) { E.setFade(v); return v; });
-  makeFader('age', 'AGE', 0.35, percent, percentSpoken,
+  makeFader('age', 'AGE', 0.5, percent, percentSpoken,
     function (v) { E.setAge(v); return v; });
 
   // ---- page behaviour ------------------------------------------------------
@@ -450,6 +460,7 @@
 
   // Audio taken away (lock, app switch, call): go to idle, keep the tape.
   function interrupted() {
+    armed = false;
     E.sleep();
     E.rewind();
   }
@@ -520,7 +531,7 @@
     if (st.powered && st.mic === 'asking') { return 'ALLOW MIC'; }
     if (st.mic === 'refused') { return 'MIC REFUSED'; }
     if (st.mic === 'missing') { return st.ready ? 'NO MIC' : 'NO AUDIO'; }
-    if (!st.ready) { return 'TAP TO START'; }
+    if (!st.ready) { return 'DOUBLE TAP TO REC'; }
     return st.loopSamples ? 'OVERDUB' : 'NEW LOOP';
   }
 
@@ -535,6 +546,11 @@
       st = E.getState();
     }
     lastCtx = st.ctxState;
+    if (armed && st.mic !== 'asking') {
+      armed = false;
+      if (!st.recording) { E.toggleRec(); } // nothing happens if it was refused
+      st = E.getState();
+    }
 
     next = st.recording ? 'rec' : (st.running ? 'play' : 'idle');
     changed = update(st);

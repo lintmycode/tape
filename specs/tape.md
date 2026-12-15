@@ -155,10 +155,13 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
 - **Scaled.** The design is for 1133×744; the mini 3 shows about 1024×698 in
   Safari. One scale for everything, set as the root font size; every SCSS size
   goes through `r()`.
-- **First tap on REC opens the mic and does not record** (hint TAP TO START →
-  ALLOW MIC → NEW LOOP). The design has no power button, but iOS needs a tap
-  to start audio, and recording straight from the permission dialog would put
-  that tap on the tape.
+- **A fresh page says DOUBLE TAP TO REC.** The design has no power button, but
+  iOS needs a tap to start audio: the first tap opens the mic, the second
+  records. If the second lands while iOS is still asking for the mic, the take
+  starts as soon as it is allowed. After a single tap the hint goes ALLOW MIC,
+  then NEW LOOP, and one more tap records.
+- **All faders start at 50 %** (Nuno, 2026-12-15): speed 1.00×, feedback 50 %,
+  age 50 %, where the handoff has 85 % and 35 %.
 - **Extra hints:** MIC REFUSED, NO MIC (REC dimmed, demo tape on PLAY), NO AUDIO.
 - **A first take longer than 8 s keeps going round** (Nuno, 2026-12-15) where
   the handoff halves the ring and doubles the scale. One turn is always 8 s;

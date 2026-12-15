@@ -110,6 +110,7 @@ button {
   font-family: inherit;
   -webkit-appearance: none;
   appearance: none;
+  touch-action: manipulation; // no double-tap zoom: REC asks for a double tap
   cursor: pointer;
 }
 
