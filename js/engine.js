@@ -22,11 +22,16 @@
   var RAMP_MS = 10;
   // Tape inertia: how fast the tape reaches speed on PLAY, slows on STOP and
   // follows the SPEED knob. Gives the pitch-dive of a real machine stopping.
+  // (The default; setInertia() changes it.)
   var GLIDE_MS = 90;
   // A first take shorter than this is an accidental double tap, not a loop.
   var MIN_LOOP_MS = 200;
   // Wow/flutter are recomputed every this many samples, not every sample.
   var CONTROL_EVERY = 64;
+  // The shortest part of a loop that setLength() will play.
+  var MIN_WINDOW_MS = 50;
+  // Edges inside a loop are blended over this long.
+  var EDGE_MS = 3;
   // Hardware in/out latency guessed on top of the two processor buffers.
   var EXTRA_LATENCY_MS = 20;
   var TWO_PI = Math.PI * 2;
@@ -60,6 +65,18 @@
   var speed = 1;
   var fade = 0.85;
   var wear = 0.35; // the AGE knob
+  var fresh = 1;     // level an overdub goes in at (setMix; the deck leaves it at 1)
+  var decay = 0;     // share of its level the loop loses on every turn
+  var part = 1;      // how much of the loop is played, from its start
+  var win = 0;       // the same in samples; loopLen when all of it
+  var glideMs = GLIDE_MS;
+  // The three levels above and `fade`, smoothed, so that moving a fader while
+  // recording does not write steps onto the tape.
+  var oldG = 0.85, newG = 1, decG = 0, parK = 1;
+  var edge = 1;
+  // Hides jumps of the head: the step it would make in the output is added
+  // back and let die away over a few ms. See `jumped` in onAudio().
+  var jumped = false, lastY = 0, off = 0, offK = 0;
   // Clean: behaves like tape (speed is pitch, inertia, layers that fade) but
   // does not sound like it. Turns off everything AGE drives, and the high cut
   // and saturation that are there even at AGE 0.
@@ -107,7 +124,10 @@
     loopLen = 0;
     head = 0;
     cur = 0;
-    glideK = 1 - Math.exp(-1 / (GLIDE_MS / 1000 * sr));
+    setGlide(glideMs);
+    parK = 1 - Math.exp(-1 / (0.005 * sr));
+    offK = Math.exp(-1 / (EDGE_MS / 1000 * sr));
+    edge = Math.round(EDGE_MS / 1000 * sr);
     rampStep = 1 / (RAMP_MS / 1000 * sr);
     gRel = Math.exp(-1 / (0.08 * sr));       // level follower lets go over 80 ms
     gOpen = 1 - Math.exp(-1 / (0.001 * sr)); // opens in 1 ms, not to blunt attacks
@@ -115,6 +135,17 @@
     // ?lat=<ms> overrides the round-trip latency, for tuning on a device.
     setLatency(lat > 0 ? lat : BUFFER_SIZE * 2 / sr * 1000 + EXTRA_LATENCY_MS);
     applyAge();
+  }
+
+  function setGlide(ms) {
+    glideMs = ms;
+    if (sr) { glideK = 1 - Math.exp(-1 / (ms / 1000 * sr)); }
+  }
+
+  // How much of the loop is in use. Call whenever loopLen or `part` changes.
+  // The rest of the tape is left alone, so it is all there again at 1.
+  function setWindow() {
+    win = Math.min(loopLen, Math.max(Math.round(loopLen * part), Math.round(MIN_WINDOW_MS / 1000 * sr)));
   }
 
   function setLatency(ms) {
@@ -164,6 +195,7 @@
     var i;
     for (i = 0; i < maxLen; i++) { tape[i] = 0; } // no TypedArray.fill on old browsers
     loopLen = 0;
+    win = 0;
     head = 0;
     cur = 0;
     lp = 0;
@@ -187,6 +219,7 @@
 
   function toStart() {
     rewinding = false;
+    jumped = true; // with a lot of inertia it may still be heard running down
     head = 0;
     cur = 0;
     resetRing();
@@ -201,6 +234,7 @@
       return;
     }
     loopLen = n;
+    setWindow();
     rev++;
     head -= n;
     if (head < 0 || head >= n) { head = 0; }
@@ -248,6 +282,7 @@
       tape[i] = 0.11 * env * v;
     }
     loopLen = total;
+    setWindow();
     demo = true;
     rev++;
   }
@@ -286,13 +321,25 @@
     return s * gGain;
   }
 
+  // With only part of the loop in use, DECAY would leave a step in level where
+  // that part ends, and at the loop seam: a click once all of it plays again.
+  // So the tape just outside fades along, less and less with distance.
+  function feather() {
+    var j, k;
+    for (j = 0; j < edge; j++) {
+      k = 1 - decG * (1 - j / edge);
+      if (win + j < loopLen) { tape[win + j] *= k; }
+      if (loopLen - 1 - j >= win + edge) { tape[loopLen - 1 - j] *= k; }
+    }
+  }
+
   // ---- the processor -------------------------------------------------------
 
   function onAudio(e) {
     var inp = e.inputBuffer.getChannelData(0);
     var out = e.outputBuffer.getChannelData(0);
     var n = out.length;
-    var i, j, s, a, len, target, r, i0, i1, x, v, y, mot, wp, gd, steps, idx, old, keep, sIn;
+    var i, j, s, a, len, target, r, i0, i1, x, v, y, mot, wp, gd, steps, idx, old, keep, sIn, rg, dk, some;
     var pin = 0, pout = 0;
 
     if (!tape) {
@@ -325,7 +372,13 @@
       }
       r = cur * mod;
 
-      len = loopLen || maxLen;
+      len = loopLen ? win : maxLen;
+      some = win < loopLen; // only part of the loop is in use
+
+      oldG += (fade - oldG) * parK;
+      if (Math.abs(fade - oldG) < 0.00001) { oldG = fade; }
+      decG += (decay - decG) * parK;
+      if (Math.abs(decay - decG) < 0.00001) { decG = decay; }
 
       // -- playback head: read under the head, linear interpolation.
       // Nothing to read during the first take (the tape ahead is blank).
@@ -347,10 +400,14 @@
       wp = headRing[ringPos];
       gd = gateRing[ringPos];
       headRing[ringPos] = head;
-      gateRing[ringPos] = recOn ? 1 : 0;
+      gateRing[ringPos] = recOn ? (firstPass ? 2 : 1) : 0;
       if (++ringPos >= ringLen) { ringPos = 0; }
 
       if (gd) {
+        // MIX is about old against new. A first take (2) has nothing under it
+        // and always goes in at full level.
+        a = gd === 2 ? 1 : fresh;
+        newG = recGain === 0 ? a : newG + (a - newG) * parK;
         if (recGain < 1) {
           recGain += rampStep;
           if (recGain > 1) { recGain = 1; }
@@ -367,13 +424,25 @@
       if (wp < wpPrev) { steps += len; }           // went round the loop end
       if (steps < 0 || steps > 8) { steps = 0; }   // a jump, not tape travel
 
-      if (steps && recGain > 0) {
-        // FADE: how much of the old layer survives this pass.
-        keep = 1 - recGain * (1 - fade);
+      if (steps && (recGain > 0 || decG > 0)) {
+        dk = 1 - decG; // DECAY, whether recording or not
         idx = wpPrev | 0;
         for (j = 1; j <= steps; j++) {
           if (++idx >= len) { idx -= len; }
           old = tape[idx];
+          if (recGain === 0) {
+            old *= dk;
+            // Down to real silence: ever tinier numbers are slow to compute.
+            tape[idx] = old < 0.000001 && old > -0.000001 ? 0 : old;
+            continue;
+          }
+          rg = recGain;
+          if (some) { // no hard edges against the part not in use
+            if (idx < edge) { rg *= idx / edge; }
+            else if (len - 1 - idx < edge) { rg *= Math.max(0, len - 1 - idx) / edge; }
+          }
+          // FADE: how much of the old layer survives this pass.
+          keep = 1 - rg * (1 - oldG);
           if (!writing) {
             wlp = old; // start the filter on the signal, not on stale state
             writing = true;
@@ -381,11 +450,11 @@
           wlp += (old - wlp) * wlpCoef;
           // Above normal speed, spread the input across the skipped samples.
           sIn = prevIn + (s - prevIn) * (j / steps);
-          tape[idx] = knee(wlp * keep + sIn * recGain);
+          tape[idx] = knee(wlp * keep * dk + sIn * rg * newG);
         }
-      } else if (recGain === 0) {
-        writing = false;
+        if (some && decG > 0 && wp < wpPrev) { feather(); }
       }
+      if (recGain === 0) { writing = false; }
       wpPrev = wp;
       prevIn = s;
 
@@ -403,6 +472,16 @@
       // not freeze on whatever sample is under the head.
       mot = cur >= 0.25 ? 1 : cur * 4;
       y *= mot;
+      if (jumped) {
+        off = lastY - y;
+        jumped = false;
+      }
+      if (off) {
+        y += off;
+        off *= offK;
+        if (off < 0.00001 && off > -0.00001) { off = 0; }
+      }
+      lastY = y;
       out[i] = y;
       a = y < 0 ? -y : y;
       if (a > pout) { pout = a; }
@@ -412,6 +491,8 @@
       if (head >= len) {
         if (loopLen) {
           head -= len;
+          if (head >= win) { head %= win; } // LENGTH was pulled in past the head
+          jumped = some;
         } else {
           closeLoop(maxLen); // first take hit the end of the tape
         }
@@ -652,6 +733,8 @@
       rev: rev,
       head: head,             // in samples, like loopSamples and maxSamples
       loopSamples: loopLen,
+      windowSamples: win,     // the part of it in use, from the start
+      decay: decay,
       maxSamples: maxLen,
       seconds: sr ? head / sr : 0,
       loopSeconds: sr ? loopLen / sr : 0,
@@ -675,6 +758,19 @@
     // range: the tape deck's knob only goes down to 0.5.
     setSpeed: function (v) { speed = clamp(v, 0, 2); },
     setFade: function (v) { fade = clamp(v, 0, 1); },
+    // Old layers against the new one: 0 keeps only the new, 1 only the old.
+    // Equal power, so in the middle both go in 3 dB down. At full level the
+    // speaker leaking into the mic would make the loop louder every pass.
+    setMix: function (v) {
+      v = clamp(v, 0, 1) * Math.PI / 2;
+      fade = Math.sin(v);
+      fresh = Math.max(0, Math.cos(v));
+    },
+    // How heavy the reels are, 0..1: from instant (5 ms, or it would click) to
+    // a couple of seconds. The middle is close to the tape deck's fixed value.
+    setInertia: function (v) { setGlide(5 * Math.pow(180, clamp(v, 0, 1))); },
+    setDecay: function (v) { decay = clamp(v, 0, 1); },
+    setLength: function (v) { part = clamp(v, 0, 1); if (loopLen) { setWindow(); } },
     setGate: function (on) { gateOn = !!on; },
     setAge: function (v) { wear = clamp(v, 0, 1); applyAge(); },
     setClean: function (on) { clean = !!on; applyAge(); },

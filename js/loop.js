@@ -23,6 +23,7 @@
   var RAY_R = 184; // also the radius of the REC button: $ray-r in the SCSS
   var RAY_MIN = 6, RAY_MAX = 122;
   var UNPLAYED = 0.42;
+  var UNUSED = 0.14;  // the part of the loop LENGTH leaves out
   var FIRST_SPAN = 8; // seconds one turn stands for during a first take
 
   function $(id) {
@@ -68,6 +69,7 @@
   var peaks = new Float32Array(RAYS); // loudest sample in each ray's slice
   var span = 0;      // samples of tape one full turn stands for; 0 = blank
   var at = 0;        // samples: where the line is drawn
+  var used = 0;      // samples of the loop in use (LENGTH)
   var rev = -1;
   var dirty = 0;     // frames left to keep refreshing rays near the head
   var take = null;   // first take in progress: { span, ray }
@@ -95,11 +97,12 @@
     var sr = st.sampleRate;
     var changed = stale || st.rev !== rev;
     var now = st.loopSamples || (st.firstPass ? FIRST_SPAN * sr : 0);
-    var count, n, limit;
+    var count, n, limit, end;
 
     if (take && st.loopSamples) { startMorph(st.loopSamples); }
     if (!st.loopSamples) { morph = null; }
-    if (now !== span) { changed = true; }
+    if (now !== span || st.windowSamples !== used) { changed = true; }
+    used = st.windowSamples;
     span = now;
     rev = st.rev;
     stale = false;
@@ -115,15 +118,20 @@
     limit = st.loopSamples || Math.ceil(st.head);
     n = Math.floor(at / span * RAYS);
     take = st.firstPass ? { span: span, ray: n } : null;
-    if (changed || st.recording || dirty > 0) {
+    end = st.loopSamples ? Math.ceil(used / span * RAYS) : RAYS;
+    if (changed) { // all of it; a first take: its last lap
+      n = st.firstPass ? n : RAYS - 1;
+      end = RAYS;
+    }
+    if (changed || st.recording || dirty > 0 || (st.decay > 0 && st.tapeSpeed > 0)) {
       // Normally only the rays the write head has just been over can have
       // changed. It trails the playhead by the latency; refresh generously
       // behind it.
       count = changed ? RAYS : Math.ceil((st.latencyMs / 1000 + 0.3) * sr * 2 / span * RAYS) + 2;
-      for (count = Math.min(RAYS, count); count > 0; count--) {
+      for (count = Math.min(end, count); count > 0; count--) {
         if (n < 0) {
           if (!st.loopSamples) { break; }
-          n += RAYS; // went round the loop start
+          n += end; // went round the loop start
         }
         computeRay(n, data, limit);
         n--;
@@ -190,6 +198,7 @@
 
   function draw(st, pos) {
     var line = pos / span; // in turns
+    var live = Math.ceil(used / span * RAYS); // rays in use
     var played = Math.min(RAYS, Math.ceil(line * RAYS));
     var scale = 1;  // turns the whole loop takes up; 1 except while closing
     var first = 0;  // closing a long take: start of what one turn can show
@@ -223,7 +232,8 @@
       if (morph) { takeRays(morph.peaks, morph.ray, scale / morph.laps / RAYS, 1 - k); }
       t = Math.ceil(first * RAYS);
       rays(peaks, t, played, scale / RAYS, Math.min(1, k * 2));
-      rays(peaks, Math.max(t, played), RAYS, scale / RAYS, Math.min(1, k * 2) * UNPLAYED);
+      rays(peaks, Math.max(t, played), live, scale / RAYS, Math.min(1, k * 2) * UNPLAYED);
+      rays(peaks, Math.max(t, live), RAYS, scale / RAYS, Math.min(1, k * 2) * UNUSED);
     }
 
     g.lineWidth = 2.5;
@@ -434,19 +444,36 @@
   function percent(v) { return Math.round(v * 100) + '%'; }
   function percentSpoken(v) { return Math.round(v * 100) + ' percent'; }
 
-  // Both start in the middle.
-  // 0 to 2x, 1x in the middle, where it catches (2 % either way).
+  // A value the fader catches on when it comes close (2 % either way).
+  function near(v, marks) {
+    var i;
+    for (i = 0; i < marks.length; i++) {
+      if (Math.abs(v - marks[i]) < 0.02) { return marks[i]; }
+    }
+    return v;
+  }
+
+  // SPEED, MIX and INERTIA start in the middle. DECAY and LENGTH start where
+  // they do nothing: in the middle they would eat every loop, or halve it.
+
+  // 0 to 2x, 1x in the middle.
   makeFader('speed', 'SPEED', 0.5,
     function (v) { return (v * 2).toFixed(2) + '×'; },
     function (v) { return (v * 2).toFixed(2) + ' times'; },
-    function (v) {
-      if (Math.abs(v - 0.5) < 0.02) { v = 0.5; }
-      E.setSpeed(v * 2);
-      return v;
-    });
-  // FEEDBACK is the engine's FADE: how much of the old layer survives a pass.
-  makeFader('feedback', 'FEEDBACK', 0.5, percent, percentSpoken,
-    function (v) { E.setFade(v); return v; });
+    function (v) { v = near(v, [0.5]); E.setSpeed(v * 2); return v; });
+  // Old layers against the new one, while recording over a loop.
+  makeFader('mix', 'MIX', 0.5, percent, percentSpoken,
+    function (v) { v = near(v, [0.5]); E.setMix(v); return v; });
+  // How heavy the reels are.
+  makeFader('inertia', 'INERTIA', 0.5, percent, percentSpoken,
+    function (v) { E.setInertia(v); return v; });
+  // How much of its level the loop loses on every turn.
+  makeFader('decay', 'DECAY', 0, percent, percentSpoken,
+    function (v) { v = near(v, [0]); E.setDecay(v); return v; });
+  // How much of the loop plays. Catches on the musical fractions.
+  makeFader('length', 'LENGTH', 1, percent, percentSpoken,
+    function (v) { v = near(v, [1, 0.75, 0.5, 0.25]); E.setLength(v); return v; });
+
   // Behaves as tape, does not sound as tape. There was an AGE fader here; to
   // bring it back see "Parked: AGE" in specs/tape.md.
   E.setClean(true);
@@ -508,6 +535,7 @@
   var laps = 0;
   var mode = null;
   var lastCtx = '';
+  var rolled = false;
   var ink = '';
   var shown = {};
 
@@ -541,7 +569,7 @@
 
   function frame() {
     var st = E.getState();
-    var next, changed, n;
+    var next, changed, n, rolling;
 
     // iOS: a call, Siri. Only on the change: the state also reads
     // 'interrupted' for a moment after the tap that resumes it.
@@ -573,9 +601,11 @@
       recKey.setAttribute('aria-label', mode === 'rec' ? 'Stop recording' : 'Record');
     }
 
-    // Stopped reads 0 at once, even while the tape is still running down.
-    put(nowEl, 'now', clock(mode === 'idle' ? 0 : st.seconds));
-    put(lenEl, 'len', '/ ' + (st.firstPass ? '--.-' : clock(st.loopSeconds)) + ' s');
+    // STOP goes back to 0, once the tape has run down: with a lot of INERTIA
+    // that takes seconds, and the line must move for as long as it is heard.
+    rolling = mode !== 'idle' || (st.powered && st.tapeSpeed > 0.02);
+    put(nowEl, 'now', clock(rolling ? st.seconds : 0));
+    put(lenEl, 'len', '/ ' + (st.firstPass ? '--.-' : clock(used / (st.sampleRate || 1))) + ' s');
     put(hintEl, 'hint', hint(st));
     // One dot per full lap of a first take.
     n = st.firstPass ? Math.floor(at / span) : 0;
@@ -585,7 +615,8 @@
     }
     setClass(recKey, 'dead', st.mic === 'refused' || st.mic === 'missing');
 
-    if (changed || morph || mode !== 'idle') { draw(st, mode === 'idle' ? 0 : at); }
+    if (changed || morph || rolling || rolled) { draw(st, rolling ? at : 0); }
+    rolled = rolling;
     raf(frame);
   }
 

@@ -160,11 +160,21 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
   records. If the second lands while iOS is still asking for the mic, the take
   starts as soon as it is allowed. After a single tap the hint goes ALLOW MIC,
   then NEW LOOP, and one more tap records.
-- **Two faders, SPEED and FEEDBACK, no AGE** (Nuno, 2026-12-15: "it needs to
-  behave as tape, not sound as tape"). `setClean(true)` plays the tape back
-  exactly as recorded. See "Parked: AGE" below.
-- **Both start at 50 %** (Nuno, 2026-12-15): speed 1.00×, feedback 50 %, where
-  the handoff has 85 %.
+- **No AGE** (Nuno, 2026-12-15: "it needs to behave as tape, not sound as
+  tape"). `setClean(true)` plays the tape back exactly as recorded. See
+  "Parked: AGE" below.
+- **Five faders** (Nuno, 2026-12-15), in a panel 468 wide (413 in the handoff):
+
+| Fader | Start | What it does |
+|---|---|---|
+| SPEED | 1.00× | 0 to 2×, catches on 1×. Pitch and tempo together. |
+| MIX | 50 % | Replaces FEEDBACK. Old layers against the new one while overdubbing: 0 only the new, 100 only the old. Equal power, so 50 % puts both 3 dB down: at full level the speaker leaking into the mic would make the loop louder on every pass. A first take always goes in at full level. |
+| INERTIA | 50 % | How heavy the reels are: time constant 5 ms to 0.9 s, so STOP takes from nothing to about 3 s. After STOP the line keeps moving until the tape has run down, then goes to 0. |
+| DECAY | 0 | Share of its level the loop loses on every turn, in PLAY and REC. It changes the tape: there is no undo. |
+| LENGTH | 100 % | Plays only the first part of the loop, down to 50 ms. Catches on 75, 50 and 25 %. Nothing is lost: the rest is dimmed on the ring, is not recorded on, and comes back at 100 %. |
+
+  DECAY and LENGTH do not start in the middle because there they would eat every
+  loop, or halve it.
 - **Extra hints:** MIC REFUSED, NO MIC (REC dimmed, demo tape on PLAY), NO AUDIO.
 - **A first take longer than 8 s keeps going round** (Nuno, 2026-12-15) where
   the handoff halves the ring and doubles the scale. One turn is always 8 s;
@@ -192,7 +202,8 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
   almost nothing. Playback is untouched. On for Loop, off
   for the tape deck (`setGate()`); `?nogate` turns it off to compare.
 
-Engine additions for it: `setClean()`, `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
+Engine additions for it: `setMix()`, `setInertia()`, `setDecay()`, `setLength()`,
+`setClean()`, `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
 call it and still resumes in place), speeds down to 0, `erase()` while off,
 `getTape()`, and `rev`, `head`, `loopSamples`, `maxSamples` in `getState()`.
 
@@ -204,9 +215,8 @@ flutter, saturation, and the dulling of old layers. To bring it back on Loop:
 
 1. `js/loop.js`: replace `E.setClean(true)` with
    `makeFader('age', 'AGE', 0.5, percent, percentSpoken, function (v) { E.setAge(v); return v; });`
-2. `loop.html`: `<div class="fader" id="age"></div>` after `#feedback`.
-3. `scss/loop.scss`: `&:nth-child(3) { left: calc((100% + #{$hair}) / 3 * 2); }`
-   in `.fader`. The columns are still a third wide, so its place is free.
+2. `loop.html`: one more `<div class="fader" id="age"></div>`.
+3. `scss/loop.scss`: one more column in `.fader` (the 5s and the 4s).
 
 The last commit with all of it working is `d239935`. Ideas from when it was
 parked: leave the hiss out (it is the only part that adds noise: -58 dBFS at

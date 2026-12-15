@@ -23,7 +23,7 @@ $sub: #9a9a9a;     // loop length while idle; plain ink in the other states
 
 $hair: 2px;        // gaps in the control block
 
-$side-w: 413;
+$side-w: 468;      // 413 in the design, which had three faders; now five
 $header-h: 142;
 $header-h-portrait: 90;
 $btn-h: 110;
@@ -176,7 +176,7 @@ button {
 .stage {
   position: absolute;
   left: 0;
-  right: r($side-w + 40);
+  right: r($side-w);
   top: 0;
   bottom: 0;
 }
@@ -294,18 +294,18 @@ button.rec {
   position: absolute;
   top: 0;
   bottom: 0;
-  // A third each, as in the design, though there are only two: at half the
-  // width they look like panels, not faders. The last third stays empty.
-  width: calc((100% - #{2 * $hair}) / 3);
+  width: calc((100% - #{4 * $hair}) / 5);
   outline: none;
   cursor: ns-resize;
 
-  &:nth-child(2) { left: calc((100% + #{$hair}) / 3); }
+  @for $i from 1 through 4 {
+    &:nth-child(#{$i + 1}) { left: calc((100% + #{$hair}) / 5 * #{$i}); }
+  }
 
   .name,
   .val {
     position: absolute;
-    left: r(14);
+    left: r(10);
     white-space: nowrap;
   }
 
@@ -318,7 +318,7 @@ button.rec {
 
   .val {
     top: r(37);
-    font-size: r(26);
+    font-size: r(24); // 26 in the design; 0.00× has to fit
     line-height: r(31);
     @include digits;
   }
@@ -468,7 +468,9 @@ button:focus,
 
   .fader {
     .name,
-    .val { left: r(30); }
+    .val { left: r(14); }
+    &:first-child .name,
+    &:first-child .val { left: r(30); }
     .val { font-size: r(28); }
   }
 

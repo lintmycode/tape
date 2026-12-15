@@ -304,7 +304,88 @@ for (const speed of [0.5, 2]) {
   check('clean off: AGE is back', peak(S.out, S.out.length - BLOCK) < 0.6);
 }
 
-// ---- J. demo tape and a fully worn machine ---------------------------------
+// ---- J. MIX, INERTIA, DECAY, LENGTH ----------------------------------------
+{
+  const T = BLOCK * 24;
+  const L = Math.round(makeEngine().getState().latencyMs / 1000 * SR);
+  const mid = (a, from = 0.2, to = 0.8) => { let e = 0, n = 0; for (let i = Math.floor(T * from); i < T * to; i++) { e += a[i]; n++; } return e / n; };
+  const loop = (E, S, level = 0.4) => { E.toggleRec(); S.run(T, () => level); E.toggleRec(); S.run(BLOCK * 6, null); };
+
+  for (const [mix, want] of [[0, 0.2], [0.5, 0.6 * Math.SQRT1_2], [1, 0.4]]) {
+    const E = makeEngine(); const S = session(E);
+    E.setMix(mix);
+    loop(E, S);
+    const first = mid(E._test.tape());
+    // exactly one pass of overdub at 0.2
+    while (E.getState().head !== 0) S.run(BLOCK, null);
+    E.toggleRec(); S.run(T, () => 0.2); E.toggleRec(); S.run(BLOCK * 6, () => 0.2);
+    const got = mid(E._test.tape());
+    check(`mix ${mix * 100} %: first take at full level, then old and new in proportion`,
+      Math.abs(first - 0.4) < 1e-4 && Math.abs(got - want) < 2e-3, `${first.toFixed(3)} then ${got.toFixed(3)}, want ${want.toFixed(3)}`);
+  }
+
+  for (const [v, lo, hi] of [[0, 0, 0.05], [0.5, 0.1, 0.4], [1, 1.5, 4]]) {
+    const E = makeEngine(); const S = session(E);
+    E.setInertia(v);
+    loop(E, S); S.run(BLOCK * 200, null);
+    E.togglePlay();
+    let n = 0;
+    while (E.getState().tapeSpeed > 0.05 && n < 500) { S.run(BLOCK, null); n++; }
+    const secs = n * BLOCK / SR;
+    check(`inertia ${v * 100} %: STOP takes about ${lo}-${hi} s`, secs >= lo && secs <= hi, `${secs.toFixed(2)} s`);
+  }
+
+  {
+    const E = makeEngine(); const S = session(E);
+    loop(E, S);
+    S.run(T * 3, null);
+    const still = mid(E._test.tape());
+    E.setDecay(0.5);
+    S.run(T * 3, null);
+    const got = mid(E._test.tape(), 0.5, 0.7) / 0.4;
+    E.setDecay(0); S.run(BLOCK * 4, null);
+    const a = Float32Array.from(E._test.tape().subarray(0, T)); S.run(T * 2, null);
+    const same = a.every((v, i) => v === E._test.tape()[i]);
+    check('decay: off leaves the loop alone, 50 % halves it every turn, off again holds it',
+      Math.abs(still - 0.4) < 1e-4 && Math.abs(got - 0.125) < 1e-3 && same, `after 3 turns ${got.toFixed(4)}`);
+    E.setDecay(1); S.run(T * 2, null);
+    check('decay 100 %: gone after one turn', peak(E._test.tape(), 0, T) === 0);
+  }
+
+  {
+    const E = makeEngine(); const S = session(E);
+    E.setClean(true); E.setMix(0);
+    E.toggleRec(); S.run(T, sine); E.toggleRec(); S.run(BLOCK * 6, null);
+    const before = Float32Array.from(E._test.tape().subarray(0, T));
+    E.setLength(0.3);
+    S.run(T * 2, null);
+    const W = E.getState().windowSamples;
+    let far = 0, step = 0;
+    const from = S.out.length;
+    for (let k = 0; k < 80; k++) { S.run(BLOCK, null); far = Math.max(far, E.getState().head); }
+    for (let k = from + 1; k < S.out.length; k++) step = Math.max(step, Math.abs(S.out[k] - S.out[k - 1]));
+    check('length 30 %: stays in that part', W === Math.round(T * 0.3) && far < W);
+    // A 0.3 sine at 220 Hz moves 0.0086 a sample by itself.
+    check('length: no click where it jumps back', step < 0.02, `biggest step ${step.toFixed(4)}`);
+
+    E.toggleRec(); S.run(W * 3, () => 0.1); E.toggleRec(); S.run(BLOCK * 6, () => 0.1);
+    const tape = E._test.tape();
+    const inside = tape.subarray(200, W - 200), rest = tape.subarray(W, T);
+    check('length: overdub fills that part with no holes', inside.every((v) => Math.abs(v - 0.1) < 2e-3));
+    check('length: the rest of the tape is untouched', rest.every((v, i) => v === before[W + i]));
+    E.setDecay(1); S.run(W * 3, null); E.setDecay(0);
+    let jump = 0;
+    for (let k = W - 400; k < W + 400; k++) jump = Math.max(jump, Math.abs(tape[k + 1] - tape[k]));
+    check('length + decay: no step left on the tape at the border', jump < 0.02 && peak(tape, W + 400, T) > 0.25, jump.toFixed(4));
+    E.setLength(1); far = 0;
+    for (let k = 0; k < 60; k++) { S.run(BLOCK, null); far = Math.max(far, E.getState().head); }
+    check('length back to 100 %: the whole loop plays again', far > T * 0.9);
+    E.setLength(0); S.run(T, null);
+    check('length 0 %: a 50 ms slice, not nothing', E.getState().windowSamples === SR * 0.05);
+  }
+}
+
+// ---- K. demo tape and a fully worn machine ---------------------------------
 {
   const E = makeEngine();
   const S = session(E);
