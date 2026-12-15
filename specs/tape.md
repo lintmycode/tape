@@ -1,6 +1,6 @@
 # tape — analog-look loop machine
 
-Status: built 2026-12-14 (engine, panel, dev tooling). Spike passed on the iPad; the machine itself is tested in desktop Chrome and by `npm test`, not yet played on the iPad.
+Status: tape deck built 2026-12-14 and confirmed working on the iPad. Second face, Loop, built 2026-12-15, not yet tried on the iPad.
 
 ## What it is
 
@@ -14,10 +14,12 @@ No accounts, no saving, no menus.
 1. It is a **mic looper** (record, loop, overdub), not a sample/pattern player.
 2. Target device: **iPad mini 3 on iOS 12.5.x** (its last supported version),
    in Safari. Mic recording works there.
-3. Hosting: **jaws** (likely), as static files on an **HTTPS** vhost. Mic access
+3. Hosting: **GitHub Pages** from `main` (public repo, Nuno 2026-12-15), at
+   https://lintmycode.github.io/tape/ (deck) and `/tape/loop.html` (Loop). Mic access
    is refused on plain HTTP (except `localhost`), so iPad testing also goes
    through HTTPS: locally with `npm run dev` and a private dev CA installed on
-   the iPad (see CLAUDE.md). Domain and deploy steps on jaws not decided yet.
+   the iPad (see CLAUDE.md). Deploy = merge to `main`; no build (compiled `css/`
+   is in the repo). `.nojekyll` keeps Pages from running Jekyll over the files.
 
 ## Support
 
@@ -44,7 +46,7 @@ Rules for all code:
 - **CSS:** flexbox with `-webkit-` prefixes. No grid, `gap`, `:is`/`:where`,
   `clamp`, `aspect-ratio`, custom properties.
 - **Build:** SCSS compiled with the `sass` CLI (only dev dependency). No bundler.
-- No CDN, no web fonts, no image files. Panel is DOM + CSS gradients + inline SVG.
+- No CDN, no web fonts (except `loop.html`, self-hosted), no image files. Panel is DOM + CSS gradients + inline SVG.
 
 Deviations from the global defaults, on purpose: no Pico CSS (v2 relies on
 `:where`/`:is`, Safari 14+) and no ES modules (missing on iOS 9/10.0).
@@ -140,13 +142,103 @@ warm backlit VU meter, mechanical counter digits. Labels in American Typewriter
 Reels and needle move with `-webkit-transform: rotate()` from one
 `requestAnimationFrame` loop; the needle has a little inertia.
 
+## Second face: Loop (`loop.html`)
+
+Added 2026-12-15 from the design handoff B3, kept in `specs/loop-ui/` (its
+README and tokens; the zip's prototype and screenshots are not in the repo).
+The tape deck stays as it is at `index.html`; this is another page on the same
+engine. The handoff is the spec for look and behaviour. What differs, and why:
+
+- **Ported, not copied.** The prototype uses grid, custom properties, pointer
+  events and modern JS, none of which run on the target. No `createLoopUI()`
+  push API either: `js/loop.js` reads `getState()` once per frame.
+- **Ring on a canvas, not SVG.** Audio runs on the main thread, and restyling
+  160 elements a frame is too much for an iPad mini 3.
+- **Scaled.** The design is for 1133×744; the mini 3 shows about 1024×698 in
+  Safari. One scale for everything, set as the root font size; every SCSS size
+  goes through `r()`.
+- **A fresh page says DOUBLE TAP TO REC.** The design has no power button, but
+  iOS needs a tap to start audio: the first tap opens the mic, the second
+  records. If the second lands while iOS is still asking for the mic, the take
+  starts as soon as it is allowed. After a single tap the hint goes ALLOW MIC,
+  then NEW LOOP, and one more tap records.
+- **No AGE** (Nuno, 2026-12-15: "it needs to behave as tape, not sound as
+  tape"). `setClean(true)` plays the tape back exactly as recorded. See
+  "Parked: AGE" below.
+- **Five faders** (Nuno, 2026-12-15), in a panel 468 wide (413 in the handoff):
+
+| Fader | Start | What it does |
+|---|---|---|
+| SPEED | 1.00× | 0 to 2×, catches on 1×. Pitch and tempo together. |
+| MIX | 50 % | Replaces FEEDBACK. Old layers against the new one while overdubbing: 0 only the new, 100 only the old. Equal power, so 50 % puts both 3 dB down: at full level the speaker leaking into the mic would make the loop louder on every pass. A first take always goes in at full level. While overdubbing, the loop is also *heard* at the level MIX keeps it at (silent at 0), or the speaker would play the old layer straight back into the mic and nothing would ever be replaced. |
+| DECAY | 0 | Share of its level the loop loses on every turn, in PLAY and REC. It changes the tape: there is no undo. |
+| LENGTH | 100 % | Plays only the first part of the loop, down to 50 ms. Catches on 75, 50 and 25 %. Nothing is lost: the rest is dimmed on the ring, is not recorded on, and comes back at 100 %. |
+| FILTER | OPEN | Low-pass on the output, 12 dB per octave, 80 Hz to 18 kHz, shown as the cutoff. The tape is not changed. OPEN bypasses it. |
+
+  INERTIA (how long the reels take to start and stop, up to 3 s) was tried the
+  same day and removed; it is in `7f31cf8`.
+
+  The last three do not start in the middle because there they would eat every
+  loop, halve it, or muffle it.
+- **Extra hints:** MIC REFUSED, NO MIC (REC dimmed, demo tape on PLAY), NO AUDIO.
+- **A first take longer than 8 s keeps going round** (Nuno, 2026-12-15) where
+  the handoff halves the ring and doubles the scale. One turn is always 8 s;
+  each lap replaces the one before, whose remaining rays stay dimmed ahead of
+  the line. One dot per full lap under the REC hint. On closing, the ring
+  glides (300 to 600 ms) from 8 s a turn to the loop's own length a turn.
+- **No second ticks, no outline round REC, no line on an empty tape** (Nuno,
+  2026-12-15). REC is the
+  whole inside of the ring, up to where the rays start. It does not fill while
+  recording either.
+- **No state label** (Nuno, 2026-12-15). The state is in the screen colour and,
+  not by colour alone, in the REC hint (TAP TO CLOSE / OVERDUB / NEW LOOP) and
+  the PLAY/STOP button. Screen readers still hear it.
+- **Ray length is `peak^0.55`,** not the plain peak: mic takes are quiet.
+- **Faders:** a drag that starts on the name or value moves the level from
+  where it is; on the track it jumps to the finger, as designed.
+- **Screen stays awake** only where the Wake Lock API exists. iOS 12 has none:
+  set Auto-Lock to Never by hand.
+- **Fonts are in the repo** (`fonts/`, latin subset, one woff2 per weight,
+  OFL), an exception to "no web fonts". No CDN.
+
+- **Noise gate on recording** (2026-12-15, "gets noisy fast"). The raw mic
+  hears the room, and overdubbing writes it again on every pass. The engine
+  learns the room's level and, while nothing 10 dB louder comes in, REC writes
+  almost nothing. Playback is untouched. On for Loop, off
+  for the tape deck (`setGate()`); `?nogate` turns it off to compare.
+
+Engine additions for it: `setMix()`, `setDecay()`, `setLength()`, `setFilter()`,
+`setClean()`, `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
+call it and still resumes in place), speeds down to 0, `erase()` while off,
+`getTape()`, and `rev`, `head`, `loopSamples`, `maxSamples` in `getState()`.
+
+### Parked: AGE on Loop
+
+Removed 2026-12-15, might come back. Nothing was deleted from the engine: the
+tape deck still has its AGE knob, and `setAge()` drives hiss, high cut, wow and
+flutter, saturation, and the dulling of old layers. To bring it back on Loop:
+
+1. `js/loop.js`: replace `E.setClean(true)` with
+   `makeFader('age', 'AGE', 0.5, percent, percentSpoken, function (v) { E.setAge(v); return v; });`
+2. `loop.html`: one more `<div class="fader" id="age"></div>`.
+3. `scss/loop.scss`: one more column in `.fader` (the 5s and the 4s).
+
+The last commit with all of it working is `d239935`. Ideas from when it was
+parked: leave the hiss out (it is the only part that adds noise: -58 dBFS at
+50 %), and call it WEAR or TAPE.
+
 ## Files
 
 ```
 index.html
 scss/tape.scss      → css/tape.css
 js/engine.js        audio: context, mic, tape, processor
-js/panel.js         controls, reels, VU, counter, status label
+js/panel.js         tape deck: controls, reels, VU, counter, status label
+loop.html           second face: the ring
+scss/loop.scss      → css/loop.css
+js/loop.js          ring face: ring, faders, buttons, state colours
+fonts/              JetBrains Mono, Inter Tight (loop.html only) + licences
+specs/loop-ui/      design handoff for loop.html
 dev/serve.js        local dev server (HTTP + HTTPS for the iPad)
 dev/make-cert.sh    dev certificate
 dev/test-engine.js  engine tests, run with npm test
@@ -185,5 +277,4 @@ Export/save, multiple tracks, reverse, stereo, tempo sync, MIDI, loading your ow
 
 ## Open questions
 
-1. Domain / vhost on jaws, and how it gets deployed there.
-2. Which "old Chrome" matters in practice (desktop or an Android tablet, roughly which version)? The spec assumes 49+.
+1. Which "old Chrome" matters in practice (desktop or an Android tablet, roughly which version)? The spec assumes 49+.

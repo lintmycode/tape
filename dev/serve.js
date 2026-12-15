@@ -1,5 +1,5 @@
-// Dev server for testing on the iPad. Not used in production (jaws serves the
-// static files there).
+// Dev server for testing on the iPad. Not used in production (GitHub Pages
+// serves the static files there).
 //
 //   http://localhost:8765      for the Mac (localhost may use the mic over HTTP)
 //   https://<mac-ip>:8443      for the iPad (the mic needs HTTPS everywhere else)
@@ -23,6 +23,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',

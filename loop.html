@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- The ring face (design B3, specs/loop-ui/), on the same engine as the tape
+     deck at index.html.
+     No apple-mobile-web-app-capable on purpose: as a home-screen app, iOS
+     before 13.4 refuses the microphone. -->
+<title>Loop</title>
+<link rel="stylesheet" href="css/loop.css">
+</head>
+<body>
+
+<!-- Element order is the VoiceOver order the design asks for. The state class
+     (idle | rec | play) and `portrait` are set by js/loop.js. -->
+<div id="app" class="idle">
+
+  <div class="header">
+    <div class="tape">TAPE</div>
+    <div class="time"><span class="now" id="now">00.0</span><span class="len" id="len">/ 00.0 s</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="ring">
+      <canvas id="ring" aria-hidden="true"></canvas>
+      <button class="rec" id="rec" type="button" aria-label="Record">
+        <i class="dot"></i>
+        <span class="lbl">REC</span>
+        <span class="hint" id="hint">DOUBLE TAP TO REC</span>
+        <span class="laps" id="laps" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="faders">
+    <div class="fader" id="speed"></div>
+    <div class="fader" id="mix"></div>
+    <div class="fader" id="decay"></div>
+    <div class="fader" id="length"></div>
+    <div class="fader" id="filter"></div>
+  </div>
+
+  <div class="buttons">
+    <button class="btn" id="play" type="button"><span>PLAY</span></button>
+    <button class="btn" id="clear" type="button" aria-label="Clear, press and hold"><i class="hold"></i><span>CLEAR · HOLD</span></button>
+  </div>
+
+  <div class="sr" id="announce" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/loop.js"></script>
+</body>
+</html>
