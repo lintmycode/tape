@@ -22,7 +22,7 @@
   var RAYS = 160;
   var RAY_R = 184, RAY_MIN = 6, RAY_MAX = 122;
   var UNPLAYED = 0.42;
-  var FIRST_SPAN = 8; // seconds one turn stands for when a first take starts
+  var FIRST_SPAN = 8; // seconds one turn stands for during a first take
 
   function $(id) {
     return document.getElementById(id);
@@ -57,19 +57,26 @@
   }
 
   // ---- ring: what is on the tape -------------------------------------------
+  //
+  // Rays are numbered along the tape: ray n starts at n * span / RAYS samples
+  // and is drawn at n / RAYS turns. In a loop n is 0..159. In a first take,
+  // whose length is not known yet, one turn is a fixed 8 s and n just keeps
+  // counting, so the head sweeps round like a radar and each lap replaces the
+  // one before it. peaks[n % RAYS] therefore always holds the latest lap.
 
   var peaks = new Float32Array(RAYS); // loudest sample in each ray's slice
   var span = 0;      // samples of tape one full turn stands for; 0 = blank
-  var turn = 0;      // first take: current provisional span
+  var at = 0;        // samples: where the line is drawn
   var rev = -1;
   var dirty = 0;     // frames left to keep refreshing rays near the head
+  var take = null;   // first take in progress: { span, ray }
+  var morph = null;  // the first take closing into a loop, see startMorph()
 
-  // `limit` is how far the tape holds anything. Long slices are probed, not
-  // scanned (at most ~512 samples a ray), so redoing the whole ring of a 30 s
-  // loop cannot hold up the audio.
-  function computeRay(i, data, limit) {
-    var a = Math.floor(i * span / RAYS);
-    var b = Math.min(limit, Math.floor((i + 1) * span / RAYS));
+  // Long slices are probed, not scanned (at most ~512 samples a ray), so
+  // redoing the whole ring of a 30 s loop cannot hold up the audio.
+  function computeRay(n, data, limit) {
+    var a = Math.floor(n * span / RAYS);
+    var b = Math.min(limit, Math.floor((n + 1) * span / RAYS));
     var step = Math.max(1, Math.ceil((b - a) / 512));
     var p = 0;
     var k, v;
@@ -78,7 +85,7 @@
       if (v < 0) { v = -v; }
       if (v > p) { p = v; }
     }
-    peaks[i] = p > 1 ? 1 : p;
+    peaks[n % RAYS] = p > 1 ? 1 : p;
   }
 
   // Bring peaks[] up to date. Returns true if anything may have changed.
@@ -86,46 +93,62 @@
     var data = E.getTape();
     var sr = st.sampleRate;
     var changed = stale || st.rev !== rev;
-    var now = 0;
-    var i, n, limit;
+    var now = st.loopSamples || (st.firstPass ? FIRST_SPAN * sr : 0);
+    var count, n, limit;
 
-    // A loop: one turn is the loop. A first take, length not known yet: one
-    // turn is 8 s, doubling each time the recording comes full circle.
-    if (st.loopSamples) {
-      now = st.loopSamples;
-    } else if (st.firstPass) {
-      if (!turn) { turn = FIRST_SPAN * sr; }
-      while (st.head >= turn) { turn *= 2; }
-      now = turn;
-    }
-    if (!st.firstPass) { turn = 0; }
+    if (take && st.loopSamples) { startMorph(st.loopSamples); }
+    if (!st.loopSamples) { morph = null; }
     if (now !== span) { changed = true; }
     span = now;
     rev = st.rev;
     stale = false;
-    if (!span || !data) { return changed; }
+    at = st.head;
+    // During a first take the line sits on the write head, where the ring is
+    // growing: that is one latency behind the playhead.
+    if (st.firstPass) { at = Math.max(0, at - st.latencyMs / 1000 * sr * st.tapeSpeed); }
+    if (!span || !data) {
+      take = null;
+      return changed;
+    }
 
     limit = st.loopSamples || Math.ceil(st.head);
-    if (changed) {
-      for (i = 0; i < RAYS; i++) { computeRay(i, data, limit); }
-    } else if (st.recording || dirty > 0) {
-      // Only the rays the write head has just been over can have changed. It
-      // trails the playhead by the latency; refresh generously behind it.
-      n = Math.ceil((st.latencyMs / 1000 + 0.3) * sr * 2 / span * RAYS) + 2;
-      i = Math.floor(st.head / span * RAYS);
-      for (n = Math.min(RAYS, n); n > 0; n--) {
-        if (i < 0) {
+    n = Math.floor(at / span * RAYS);
+    take = st.firstPass ? { span: span, ray: n } : null;
+    if (changed || st.recording || dirty > 0) {
+      // Normally only the rays the write head has just been over can have
+      // changed. It trails the playhead by the latency; refresh generously
+      // behind it.
+      count = changed ? RAYS : Math.ceil((st.latencyMs / 1000 + 0.3) * sr * 2 / span * RAYS) + 2;
+      for (count = Math.min(RAYS, count); count > 0; count--) {
+        if (n < 0) {
           if (!st.loopSamples) { break; }
-          i += RAYS; // went round the loop start
+          n += RAYS; // went round the loop start
         }
-        computeRay(i, data, limit);
-        i--;
+        computeRay(n, data, limit);
+        n--;
       }
       changed = true;
     }
     // The write head finishes the take a little after REC goes off.
     if (st.recording) { dirty = 40; } else if (dirty > 0) { dirty--; }
     return changed;
+  }
+
+  // A first take was drawn at 8 s a turn; the loop it became is drawn at its
+  // own length a turn. Glide from one scale to the other instead of jumping:
+  // a short take opens out to the full circle, a long one winds its laps back
+  // into one. The rays of the take fade into those of the loop on the way.
+  function startMorph(length) {
+    var laps = length / take.span;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    morph = {
+      t0: Date.now(),
+      // Longer when there are laps to unwind, or it is only a blur.
+      ms: Math.min(600, 300 * Math.max(1, laps - 1)),
+      laps: laps,
+      ray: take.ray,
+      peaks: new Float32Array(peaks)
+    };
   }
 
   // ---- ring: drawing -------------------------------------------------------
@@ -139,24 +162,37 @@
   }
 
   // Rays from..to-1 as a single path: far cheaper than one stroke per ray.
-  function rays(from, to, alpha) {
-    var i, amp;
-    if (to <= from) { return; }
+  // `turn` is how many turns there are between one ray and the next.
+  function rays(data, from, to, turn, alpha) {
+    var n, amp;
+    from = Math.max(0, from);
+    if (to <= from || alpha <= 0) { return; }
     g.globalAlpha = alpha;
     g.beginPath();
-    for (i = from; i < to; i++) {
+    for (n = from; n < to; n++) {
       // Power curve: takes from the iPad's mic are quiet, and on a linear
       // scale the ring would look empty.
-      amp = Math.pow(peaks[i], 0.55);
-      spoke(i / RAYS, RAY_R, RAY_R + RAY_MIN + amp * RAY_MAX);
+      amp = Math.pow(data[n % RAYS], 0.55);
+      spoke(n * turn, RAY_R, RAY_R + RAY_MIN + amp * RAY_MAX);
     }
     g.stroke();
     g.globalAlpha = 1;
   }
 
-  // pos: 0..1 round the ring
+  // The take up to ray n: this lap in full ink, what is left of the last
+  // one ahead of the head dimmed, like tape not yet played.
+  function takeRays(data, n, turn, alpha) {
+    var lap = n - n % RAYS;
+    rays(data, lap, n + 1, turn, alpha);
+    rays(data, n + 1 - RAYS, lap, turn, alpha * UNPLAYED);
+  }
+
   function draw(st, pos) {
-    var at = Math.min(RAYS, Math.ceil(pos * RAYS));
+    var line = span ? pos / span : 0; // in turns
+    var played = Math.min(RAYS, Math.ceil(line * RAYS));
+    var scale = 1;  // turns the whole loop takes up; 1 except while closing
+    var first = 0;  // closing a long take: start of what one turn can show
+    var k = 1;
     var secs, step, t;
 
     g.setTransform(px, 0, 0, px, 0, 0);
@@ -165,15 +201,35 @@
     g.lineWidth = 2;
     g.lineCap = 'round';
 
-    if (span) {
-      rays(0, at, 1);
-      if (!st.firstPass) { rays(at, RAYS, UNPLAYED); }
+    if (morph) {
+      k = (Date.now() - morph.t0) / morph.ms;
+      if (k >= 1) {
+        morph = null;
+        k = 1;
+      } else {
+        k = 1 - Math.pow(1 - k, 3); // quick start, soft landing
+        scale = morph.laps + (1 - morph.laps) * k;
+        first = Math.max(0, 1 - 1 / scale);
+        // The line left the end of the take, which is the start of the loop.
+        line = (1 + line) * scale;
+      }
+    }
 
+    if (st.firstPass) {
+      takeRays(peaks, Math.floor(line * RAYS), 1 / RAYS, 1);
+    } else if (span) {
+      if (morph) { takeRays(morph.peaks, morph.ray, scale / morph.laps / RAYS, 1 - k); }
+      t = Math.ceil(first * RAYS);
+      rays(peaks, t, played, scale / RAYS, Math.min(1, k * 2));
+      rays(peaks, Math.max(t, played), RAYS, scale / RAYS, Math.min(1, k * 2) * UNPLAYED);
+    }
+
+    if (span) {
       secs = span / st.sampleRate;
       step = secs > 12 ? 5 : 1;
       g.beginPath();
       for (t = 0; t < secs - 0.000001; t += step) {
-        spoke(t / secs, 164, t === 0 ? 178 : 174);
+        if (t / secs >= first) { spoke(t / secs * scale, 164, t === 0 ? 178 : 174); }
       }
       g.stroke();
     }
@@ -181,7 +237,7 @@
     g.lineWidth = 2.5;
     g.lineCap = 'butt';
     g.beginPath();
-    spoke(pos, 140, 316);
+    spoke(line, 140, 316);
     g.stroke();
   }
 
@@ -441,6 +497,8 @@
   var recKey = $('rec');
   var playKey = $('play');
   var announceEl = $('announce');
+  var lapsEl = $('laps');
+  var laps = 0;
   var mode = null;
   var lastCtx = '';
   var ink = '';
@@ -476,7 +534,7 @@
 
   function frame() {
     var st = E.getState();
-    var next, changed, pos;
+    var next, changed, n;
 
     // iOS: a call, Siri. Only on the change: the state also reads
     // 'interrupted' for a moment after the tap that resumes it.
@@ -505,18 +563,18 @@
     }
 
     // Stopped reads 0 at once, even while the tape is still running down.
-    pos = mode === 'idle' ? 0 : st.head;
     put(nowEl, 'now', clock(mode === 'idle' ? 0 : st.seconds));
     put(lenEl, 'len', '/ ' + (st.firstPass ? '--.-' : clock(st.loopSeconds)) + ' s');
     put(hintEl, 'hint', hint(st));
+    // One dot per full lap of a first take.
+    n = st.firstPass ? Math.floor(at / span) : 0;
+    if (n !== laps) {
+      laps = n;
+      lapsEl.className = 'laps n' + n;
+    }
     setClass(recKey, 'dead', st.mic === 'refused' || st.mic === 'missing');
 
-    if (changed || mode !== 'idle') {
-      // During a first take the line sits on the write head, where the ring
-      // is growing: that is one latency behind the playhead.
-      if (st.firstPass) { pos = Math.max(0, pos - st.latencyMs / 1000 * st.sampleRate * st.tapeSpeed); }
-      draw(st, span ? pos / span : 0);
-    }
+    if (changed || morph || mode !== 'idle') { draw(st, mode === 'idle' ? 0 : at); }
     raf(frame);
   }
 

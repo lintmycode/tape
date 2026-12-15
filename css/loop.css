@@ -215,6 +215,26 @@ button.rec .hint {
   letter-spacing: 0.24em;
   text-indent: 0.24em;
 }
+button.rec .laps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin-top: 0.5rem;
+  font-size: 0;
+  line-height: 0;
+}
+button.rec .laps i {
+  display: none;
+  width: 0.06rem;
+  height: 0.06rem;
+  margin: 0 0.04rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+button.rec .laps.n1 i:nth-child(-n+1), button.rec .laps.n2 i:nth-child(-n+2), button.rec .laps.n3 i:nth-child(-n+3) {
+  display: inline-block;
+}
 button.rec.dead {
   opacity: 0.42;
 }

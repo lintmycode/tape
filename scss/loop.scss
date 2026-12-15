@@ -283,6 +283,33 @@ button.rec {
     text-indent: 0.24em;
   }
 
+  // Full laps of a first take. Three is the most there can be: 8 s a lap,
+  // 30 s of tape.
+  .laps {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    margin-top: r(50);
+    font-size: 0; // no spaces between the dots
+    line-height: 0;
+
+    i {
+      display: none;
+      width: r(6);
+      height: r(6);
+      margin: 0 r(4);
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    &.n1 i:nth-child(-n + 1),
+    &.n2 i:nth-child(-n + 2),
+    &.n3 i:nth-child(-n + 3) {
+      display: inline-block;
+    }
+  }
+
   // No microphone: there, but it does nothing.
   &.dead {
     opacity: 0.42;
