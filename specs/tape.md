@@ -205,7 +205,8 @@ flutter, saturation, and the dulling of old layers. To bring it back on Loop:
 1. `js/loop.js`: replace `E.setClean(true)` with
    `makeFader('age', 'AGE', 0.5, percent, percentSpoken, function (v) { E.setAge(v); return v; });`
 2. `loop.html`: `<div class="fader" id="age"></div>` after `#feedback`.
-3. `scss/loop.scss`: three fader columns instead of two.
+3. `scss/loop.scss`: `&:nth-child(3) { left: calc((100% + #{$hair}) / 3 * 2); }`
+   in `.fader`. The columns are still a third wide, so its place is free.
 
 The last commit with all of it working is `d239935`. Ideas from when it was
 parked: leave the hiss out (it is the only part that adds noise: -58 dBFS at

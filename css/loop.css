@@ -215,12 +215,12 @@ button.rec.dead {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: calc((100% - 2px) / 2);
+  width: calc((100% - 4px) / 3);
   outline: none;
   cursor: ns-resize;
 }
 .fader:nth-child(2) {
-  left: calc((100% + 2px) / 2);
+  left: calc((100% + 2px) / 3);
 }
 .fader .name,
 .fader .val {

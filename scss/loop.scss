@@ -294,11 +294,13 @@ button.rec {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: calc((100% - #{$hair}) / 2); // two columns, lined up with the buttons
+  // A third each, as in the design, though there are only two: at half the
+  // width they look like panels, not faders. The last third stays empty.
+  width: calc((100% - #{2 * $hair}) / 3);
   outline: none;
   cursor: ns-resize;
 
-  &:nth-child(2) { left: calc((100% + #{$hair}) / 2); }
+  &:nth-child(2) { left: calc((100% + #{$hair}) / 3); }
 
   .name,
   .val {
