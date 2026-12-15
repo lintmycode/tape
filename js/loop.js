@@ -189,7 +189,7 @@
   }
 
   function draw(st, pos) {
-    var line = span ? pos / span : 0; // in turns
+    var line = pos / span; // in turns
     var played = Math.min(RAYS, Math.ceil(line * RAYS));
     var scale = 1;  // turns the whole loop takes up; 1 except while closing
     var first = 0;  // closing a long take: start of what one turn can show
@@ -198,6 +198,7 @@
 
     g.setTransform(px, 0, 0, px, 0, 0);
     g.clearRect(0, 0, BOX, BOX);
+    if (!span) { return; } // blank tape: no line either, there is no position
     g.strokeStyle = ink;
     g.lineWidth = 2;
     g.lineCap = 'round';
@@ -218,7 +219,7 @@
 
     if (st.firstPass) {
       takeRays(peaks, Math.floor(line * RAYS), 1 / RAYS, 1);
-    } else if (span) {
+    } else {
       if (morph) { takeRays(morph.peaks, morph.ray, scale / morph.laps / RAYS, 1 - k); }
       t = Math.ceil(first * RAYS);
       rays(peaks, t, played, scale / RAYS, Math.min(1, k * 2));

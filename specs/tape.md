@@ -165,7 +165,8 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
   each lap replaces the one before, whose remaining rays stay dimmed ahead of
   the line. One dot per full lap under the REC hint. On closing, the ring
   glides (300 to 600 ms) from 8 s a turn to the loop's own length a turn.
-- **No second ticks, no outline round REC** (Nuno, 2026-12-15). REC is the
+- **No second ticks, no outline round REC, no line on an empty tape** (Nuno,
+  2026-12-15). REC is the
   whole inside of the ring, up to where the rays start, and fills it while
   recording.
 - **Ray length is `peak^0.55`,** not the plain peak: mic takes are quiet.
