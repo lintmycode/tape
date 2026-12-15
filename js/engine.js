@@ -59,9 +59,13 @@
 
   var speed = 1;
   var fade = 0.85;
-  var age = 0.35;
+  var wear = 0.35; // the AGE knob
+  // Clean: behaves like tape (speed is pitch, inertia, layers that fade) but
+  // does not sound like it. Turns off everything AGE drives, and the high cut
+  // and saturation that are there even at AGE 0.
+  var clean = false;
 
-  // Everything below is derived from `age` in applyAge().
+  // Everything below is derived from `wear` in applyAge().
   var wowDepth = 0, flutDepth = 0, wowStep = 0, flutStep = 0;
   var lpCoef = 1, wlpCoef = 1, drive = 1, makeup = 1, hissGain = 0;
 
@@ -136,6 +140,7 @@
   }
 
   function applyAge() {
+    var age = clean ? 0 : wear;
     if (!sr) { return; }
     // One knob drives all the wear. Squared where a little goes a long way.
     wowDepth = 0.006 * age * age;           // slow pitch drift, up to 0.6 %
@@ -386,10 +391,14 @@
 
       // -- output: saturation and hiss. The mic is never passed straight
       // through (no monitoring), so the speaker cannot howl into the mic.
-      v = lp * drive;
-      if (v > 1) { v = 1; } else if (v < -1) { v = -1; }
-      y = (1.5 - 0.5 * v * v) * v * makeup;
-      if (hissGain) { y += hissGain * (Math.random() * 2 - 1); }
+      if (clean) {
+        y = x; // cannot clip: knee() keeps everything on the tape within 1
+      } else {
+        v = lp * drive;
+        if (v > 1) { v = 1; } else if (v < -1) { v = -1; }
+        y = (1.5 - 0.5 * v * v) * v * makeup;
+        if (hissGain) { y += hissGain * (Math.random() * 2 - 1); }
+      }
       // A stopped tape gives no signal: fade out as it slows, so STOP does
       // not freeze on whatever sample is under the head.
       mot = cur >= 0.25 ? 1 : cur * 4;
@@ -667,7 +676,8 @@
     setSpeed: function (v) { speed = clamp(v, 0, 2); },
     setFade: function (v) { fade = clamp(v, 0, 1); },
     setGate: function (on) { gateOn = !!on; },
-    setAge: function (v) { age = clamp(v, 0, 1); applyAge(); },
+    setAge: function (v) { wear = clamp(v, 0, 1); applyAge(); },
+    setClean: function (on) { clean = !!on; applyAge(); },
     getState: getState,
     // The tape itself, read-only by convention: for UIs that draw the loop.
     getTape: function () { return tape; },

@@ -62,7 +62,11 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
   are design pixels through `r()`, scaled by the root font size that `loop.js`
   sets. Any new text needs its own `font-size`/`line-height`: the root is ~90px.
 - The tape deck at `index.html` is to be kept as it is. Engine changes must not
-  alter it (e.g. `rewind()` is a separate call that only `loop.js` makes).
+  alter it: what only Loop wants is a separate call (`rewind()`, `setGate()`,
+  `setClean()`).
+- Loop behaves like tape but must not sound like it: no colouring of playback.
+  Its AGE fader was removed on purpose and is parked, not dead: see
+  "Parked: AGE" in `specs/tape.md`. Do not delete the engine's AGE code.
 - `fonts/`: self-hosted, only for `loop.html`.
 - `scss/` → `css/`: styles. The panel is a fixed 1000×620 design, absolutely
   positioned, scaled to the window by `panel.js`.

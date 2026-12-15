@@ -278,7 +278,33 @@ for (const speed of [0.5, 2]) {
   check('gate: a 20 s drone does not fade', late > 0.98, late.toFixed(3));
 }
 
-// ---- I. demo tape and a fully worn machine ---------------------------------
+// ---- I. clean: what is on the tape is what plays ---------------------------
+{
+  const E = makeEngine();
+  E.setAge(1);
+  E.setClean(true);
+  const S = session(E);
+  const T = BLOCK * 24;
+  const loud = (t) => 0.75 * Math.sin(2 * Math.PI * 3000 * t / SR);
+  E.toggleRec(); S.run(T, loud); E.toggleRec();
+  S.run(T - BLOCK, null);
+  const at = E.getState().head, from = S.out.length;
+  S.run(BLOCK * 8, null);
+  const tape = E._test.tape();
+  let worst = 0;
+  for (let k = 0; k < BLOCK * 8; k++) {
+    const p = (at + k) % T;
+    const i = Math.floor(p), x = tape[i] + (tape[(i + 1) % T] - tape[i]) * (p - i);
+    worst = Math.max(worst, Math.abs(S.out[from + k] - x));
+  }
+  check('clean: output is the tape, untouched, whatever AGE says', worst < 1e-3, `max error ${worst.toExponential(1)}`);
+  S.run(T, null);
+  E.setClean(false);
+  S.run(BLOCK * 8, null);
+  check('clean off: AGE is back', peak(S.out, S.out.length - BLOCK) < 0.6);
+}
+
+// ---- J. demo tape and a fully worn machine ---------------------------------
 {
   const E = makeEngine();
   const S = session(E);

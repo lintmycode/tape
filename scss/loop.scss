@@ -337,12 +337,11 @@ button.rec {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: calc((100% - #{2 * $hair}) / 3);
+  width: calc((100% - #{$hair}) / 2); // two columns, lined up with the buttons
   outline: none;
   cursor: ns-resize;
 
-  &:nth-child(2) { left: calc((100% + #{$hair}) / 3); }
-  &:nth-child(3) { left: calc((100% + #{$hair}) / 3 * 2); }
+  &:nth-child(2) { left: calc((100% + #{$hair}) / 2); }
 
   .name,
   .val {

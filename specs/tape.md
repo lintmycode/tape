@@ -160,8 +160,11 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
   records. If the second lands while iOS is still asking for the mic, the take
   starts as soon as it is allowed. After a single tap the hint goes ALLOW MIC,
   then NEW LOOP, and one more tap records.
-- **All faders start at 50 %** (Nuno, 2026-12-15): speed 1.00×, feedback 50 %,
-  age 50 %, where the handoff has 85 % and 35 %.
+- **Two faders, SPEED and FEEDBACK, no AGE** (Nuno, 2026-12-15: "it needs to
+  behave as tape, not sound as tape"). `setClean(true)` plays the tape back
+  exactly as recorded. See "Parked: AGE" below.
+- **Both start at 50 %** (Nuno, 2026-12-15): speed 1.00×, feedback 50 %, where
+  the handoff has 85 %.
 - **Extra hints:** MIC REFUSED, NO MIC (REC dimmed, demo tape on PLAY), NO AUDIO.
 - **A first take longer than 8 s keeps going round** (Nuno, 2026-12-15) where
   the handoff halves the ring and doubles the scale. One turn is always 8 s;
@@ -183,12 +186,27 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
 - **Noise gate on recording** (2026-12-15, "gets noisy fast"). The raw mic
   hears the room, and overdubbing writes it again on every pass. The engine
   learns the room's level and, while nothing 10 dB louder comes in, REC writes
-  almost nothing. Playback is untouched, so AGE's hiss stays. On for Loop, off
+  almost nothing. Playback is untouched. On for Loop, off
   for the tape deck (`setGate()`); `?nogate` turns it off to compare.
 
-Engine additions for it: `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
+Engine additions for it: `setClean()`, `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
 call it and still resumes in place), speeds down to 0, `erase()` while off,
 `getTape()`, and `rev`, `head`, `loopSamples`, `maxSamples` in `getState()`.
+
+### Parked: AGE on Loop
+
+Removed 2026-12-15, might come back. Nothing was deleted from the engine: the
+tape deck still has its AGE knob, and `setAge()` drives hiss, high cut, wow and
+flutter, saturation, and the dulling of old layers. To bring it back on Loop:
+
+1. `js/loop.js`: replace `E.setClean(true)` with
+   `makeFader('age', 'AGE', 0.5, percent, percentSpoken, function (v) { E.setAge(v); return v; });`
+2. `loop.html`: `<div class="fader" id="age"></div>` after `#feedback`.
+3. `scss/loop.scss`: three fader columns instead of two.
+
+The last commit with all of it working is `d239935`. Ideas from when it was
+parked: leave the hiss out (it is the only part that adds noise: -58 dBFS at
+50 %), and call it WEAR or TAPE.
 
 ## Files
 

@@ -434,7 +434,7 @@
   function percent(v) { return Math.round(v * 100) + '%'; }
   function percentSpoken(v) { return Math.round(v * 100) + ' percent'; }
 
-  // All three start in the middle.
+  // Both start in the middle.
   // 0 to 2x, 1x in the middle, where it catches (2 % either way).
   makeFader('speed', 'SPEED', 0.5,
     function (v) { return (v * 2).toFixed(2) + '×'; },
@@ -447,8 +447,9 @@
   // FEEDBACK is the engine's FADE: how much of the old layer survives a pass.
   makeFader('feedback', 'FEEDBACK', 0.5, percent, percentSpoken,
     function (v) { E.setFade(v); return v; });
-  makeFader('age', 'AGE', 0.5, percent, percentSpoken,
-    function (v) { E.setAge(v); return v; });
+  // Behaves as tape, does not sound as tape. There was an AGE fader here; to
+  // bring it back see "Parked: AGE" in specs/tape.md.
+  E.setClean(true);
 
   // Keeps the room's noise off the tape. ?nogate to hear it without.
   E.setGate(!/[?&]nogate\b/.test(window.location.search));
