@@ -1,0 +1,219 @@
+// Runs the audio engine's processor without a browser and checks the tape
+// logic that is impossible to judge by ear from a desk: where a take lands,
+// whether overdubs line up, whether every speed writes the whole tape.
+//
+//   npm test
+//
+// The engine is browser ES5; it is loaded here with a stub `window`.
+import fs from 'node:fs';
+
+const src = fs.readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+const SR = 48000;
+const BLOCK = 2048;
+
+function makeEngine(seconds = 30, search = '') {
+  const window = { location: { search } };
+  new Function('window', 'navigator', src)(window, {});
+  const E = window.TapeEngine;
+  E._test.setup(SR, seconds);
+  E.setAge(0); // clean machine unless a test says otherwise: exact numbers
+  E.setFade(1);
+  return E;
+}
+
+// A session: feeds input one block at a time and keeps everything that came out.
+function session(E) {
+  const out = [];
+  let t = 0;
+  return {
+    get t() { return t; },
+    out,
+    // input(t) -> sample; may read this.out for anything already played
+    run(samples, input) {
+      for (let done = 0; done < samples; done += BLOCK) {
+        const inp = new Float32Array(BLOCK);
+        const o = new Float32Array(BLOCK);
+        for (let i = 0; i < BLOCK; i++) inp[i] = input ? input(t + i) : 0;
+        E._test.audio({
+          inputBuffer: { getChannelData: () => inp },
+          outputBuffer: { getChannelData: () => o },
+        });
+        for (let i = 0; i < BLOCK; i++) out.push(o[i]);
+        t += BLOCK;
+      }
+    },
+  };
+}
+
+let failed = 0;
+function check(name, ok, detail = '') {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
+}
+const peak = (a, from = 0, to = a.length) => {
+  let p = 0;
+  for (let i = from; i < to; i++) p = Math.max(p, Math.abs(a[i]));
+  return p;
+};
+const sine = (t) => 0.3 * Math.sin(2 * Math.PI * 220 * t / SR);
+
+// ---- A. first take: length, and where the audio lands ----------------------
+{
+  const E = makeEngine();
+  const S = session(E);
+  const L = Math.round(E.getState().latencyMs / 1000 * SR);
+  const T = BLOCK * 24;
+
+  E.toggleRec();
+  S.run(T, sine);
+  E.toggleRec();
+  S.run(L + BLOCK * 2, sine);
+
+  const st = E.getState();
+  const tape = E._test.tape();
+  check('first take: loop is as long as REC was held', Math.round(st.loopSeconds * SR) === T, `${st.loopSeconds.toFixed(3)} s`);
+  check('first take: keeps playing, REC off', st.running && !st.recording && !st.firstPass);
+
+  // Sound arriving at time t was played one round trip earlier, so it must sit at t - L.
+  let worst = 0;
+  for (let k = 1000; k < T - 1000; k++) worst = Math.max(worst, Math.abs(tape[k] - sine(k + L)));
+  check('first take: audio placed one round trip back', worst < 1e-6, `max error ${worst.toExponential(1)}`);
+
+  // The end of the take must not be cut short by the latency.
+  check('first take: no gap at the end of the loop', peak(tape, T - 2000, T) > 0.25, `peak ${peak(tape, T - 2000, T).toFixed(3)}`);
+
+  // ---- B. clean playback is unity gain --------------------------------------
+  const before = S.t;
+  S.run(T, null);
+  const pk = peak(S.out, before + 2000, before + T - 2000);
+  check('clean playback near unity gain', pk > 0.28 && pk < 0.305, `peak ${pk.toFixed(3)} for 0.300 on tape`);
+
+  // ---- C. overdub lines up with what was heard ------------------------------
+  // The "player" repeats exactly what comes out of the speaker; with a round
+  // trip of L that reaches the input L samples later.
+  const original = Float32Array.from(tape.subarray(0, T));
+  const echo = (t) => (t - L >= 0 ? S.out[t - L] : 0);
+  // Start the overdub exactly at the loop start to keep the bookkeeping simple.
+  while (Math.round(E.getState().seconds * SR) % T !== 0) S.run(BLOCK, echo);
+  E.toggleRec();
+  S.run(T, echo);
+  E.toggleRec();
+  S.run(L + BLOCK * 2, echo);
+
+  const layer = new Float32Array(T);
+  for (let k = 0; k < T; k++) layer[k] = tape[k] - original[k];
+  let best = { lag: 0, c: -Infinity };
+  for (let lag = -60; lag <= 60; lag++) {
+    let c = 0;
+    for (let k = 3000; k < T - 3000; k++) c += layer[k] * original[k + lag];
+    if (c > best.c) best = { lag, c };
+  }
+  let e2 = 0, o2 = 0;
+  for (let k = 3000; k < T - 3000; k++) { e2 += layer[k] ** 2; o2 += original[k] ** 2; }
+  const ratio = Math.sqrt(e2 / o2);
+  check('overdub: new layer lines up with the old one', Math.abs(best.lag) <= 1, `offset ${best.lag} samples`);
+  check('overdub: new layer at the level it was heard', ratio > 0.9 && ratio < 1.02, `ratio ${ratio.toFixed(3)}`);
+  check('overdub: loop length unchanged', Math.round(E.getState().loopSeconds * SR) === T);
+}
+
+// ---- D. every speed writes the whole tape, once ----------------------------
+for (const [speed, level] of [[2, 0.5], [0.5, 0.1], [1.37, 0.2]]) {
+  const E = makeEngine();
+  const S = session(E);
+  const T = BLOCK * 24;
+  E.toggleRec();
+  S.run(T, () => 0.25);
+  E.toggleRec();
+  S.run(BLOCK * 6, null);
+
+  E.setFade(0); // replace: after one full pass every sample must be the new level
+  E.setSpeed(speed);
+  S.run(BLOCK * 6, null); // let the tape reach the new speed
+  E.toggleRec();
+  S.run(Math.ceil(T * 2.5 / speed / BLOCK) * BLOCK, () => level);
+  E.toggleRec();
+  S.run(BLOCK * 6, () => level);
+
+  const tape = E._test.tape();
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < T; k++) { lo = Math.min(lo, tape[k]); hi = Math.max(hi, tape[k]); }
+  // Tolerance covers the 10 ms punch-out fade, where old and new levels mix.
+  check(`speed ${speed}x: no holes or doubles in the recording`, lo > level - 0.002 && hi < level + 0.002,
+    `tape between ${lo.toFixed(4)} and ${hi.toFixed(4)}, want ${level}`);
+}
+
+// ---- E. tape runs at the speed asked ---------------------------------------
+for (const speed of [0.5, 2]) {
+  const E = makeEngine();
+  const S = session(E);
+  const T = BLOCK * 48;
+  E.toggleRec(); S.run(T, sine); E.toggleRec();
+  E.setSpeed(speed);
+  S.run(BLOCK * 8, null);
+  const a = E.getState().seconds;
+  S.run(BLOCK * 10, null);
+  let d = E.getState().seconds - a;
+  if (d < 0) d += T / SR;
+  const got = d / (BLOCK * 10 / SR);
+  check(`speed ${speed}x: head moves at that rate`, Math.abs(got - speed) < 0.01, `${got.toFixed(3)}x`);
+}
+
+// ---- F. limits and housekeeping --------------------------------------------
+{
+  const E = makeEngine(1);
+  const S = session(E);
+  E.toggleRec();
+  S.run(BLOCK * 48, sine);
+  const st = E.getState();
+  check('30 s limit (1 s here): take closes itself at the end of the tape',
+    !st.firstPass && !st.recording && st.running && Math.abs(st.loopSeconds - 1) < 1e-6, `${st.loopSeconds} s`);
+}
+{
+  const E = makeEngine();
+  const S = session(E);
+  E.toggleRec(); S.run(BLOCK, sine); E.toggleRec();
+  const st = E.getState();
+  check('accidental double tap on REC leaves a blank tape', st.empty && !st.running);
+}
+{
+  const E = makeEngine();
+  const S = session(E);
+  E.toggleRec(); S.run(BLOCK * 24, sine); E.toggleRec();
+  S.run(BLOCK * 4, null);
+  E.togglePlay();
+  S.run(BLOCK * 24, null);
+  check('STOP: output falls silent', peak(S.out, S.out.length - BLOCK) === 0);
+  const pos = E.getState().seconds;
+  E.togglePlay();
+  S.run(BLOCK * 4, null);
+  check('PLAY: resumes and plays', E.getState().seconds !== pos && peak(S.out, S.out.length - BLOCK) > 0.2);
+  E.erase();
+  S.run(BLOCK * 4, sine);
+  const st = E.getState();
+  check('ERASE: blank and stopped', st.empty && !st.running && peak(E._test.tape()) === 0);
+  E.togglePlay();
+  check('PLAY on a blank tape does nothing', !E.getState().running);
+}
+
+// ---- G. demo tape and a fully worn machine ---------------------------------
+{
+  const E = makeEngine();
+  const S = session(E);
+  E._test.fillDemo();
+  const st = E.getState();
+  check('demo tape: 6 s loop, flagged as demo', Math.abs(st.loopSeconds - 6) < 1e-6 && st.demo);
+  E.togglePlay();
+  S.run(BLOCK * 60, null);
+  const clean = peak(S.out);
+  check('demo tape: plays at a sane level', clean > 0.1 && clean < 0.67, `peak ${clean.toFixed(3)}`);
+
+  E.setAge(1);
+  const from = S.out.length;
+  S.run(BLOCK * 60, null);
+  const worn = peak(S.out, from);
+  const bad = S.out.some((v) => !Number.isFinite(v));
+  check('age at max: output stays bounded and finite', !bad && worn > 0.05 && worn < 0.45, `peak ${worn.toFixed(3)}`);
+}
+
+console.log(failed ? `\n${failed} FAILED` : '\nall passed');
+process.exit(failed ? 1 : 0);

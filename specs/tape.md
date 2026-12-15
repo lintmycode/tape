@@ -1,0 +1,189 @@
+# tape — analog-look loop machine
+
+Status: built 2026-12-14 (engine, panel, dev tooling). Spike passed on the iPad; the machine itself is tested in desktop Chrome and by `npm test`, not yet played on the iPad.
+
+## What it is
+
+A one-screen web page that looks like the front panel of a small reel-to-reel
+recorder and behaves like a tape loop: record a phrase from the microphone, it
+loops, record again to layer on top. Three knobs make it sound like tape.
+No accounts, no saving, no menus.
+
+## Decisions (confirmed 2026-12-13)
+
+1. It is a **mic looper** (record, loop, overdub), not a sample/pattern player.
+2. Target device: **iPad mini 3 on iOS 12.5.x** (its last supported version),
+   in Safari. Mic recording works there.
+3. Hosting: **jaws** (likely), as static files on an **HTTPS** vhost. Mic access
+   is refused on plain HTTP (except `localhost`), so iPad testing also goes
+   through HTTPS: locally with `npm run dev` and a private dev CA installed on
+   the iPad (see CLAUDE.md). Domain and deploy steps on jaws not decided yet.
+
+## Support
+
+| Browser | Mic recording | Notes |
+|---|---|---|
+| **iPad mini 3, Safari, iOS 12.5 (primary target)** | yes | Safari tab only. Not as a home-screen app, not Chrome for iOS (neither gets the mic before iOS 13/14). |
+| Chrome 49+ (desktop, Android) | yes | `webkitGetUserMedia` before Chrome 53. |
+| Anything without a mic API (e.g. iOS 9/10) | no | Demo-tape mode: playback, speed and age knobs work; REC is disabled with a label. Not tested, best effort. |
+
+Target layout: iPad landscape, 1024×768, no scrolling. Portrait and desktop
+just scale the same panel to fit.
+
+## Libraries
+
+**None at runtime.** The whole engine is plain Web Audio, about 400 lines.
+Current versions of Tone.js, Howler and similar dropped these browsers, and old
+versions are unmaintained; hand-written code against the old API is the only
+thing known to work.
+
+Rules for all code:
+
+- **JavaScript: ES5 only**, plain `<script>` tags. No `let`/`const`, arrow
+  functions, classes, template strings, modules, `fetch`, `async`, Pointer Events.
+- **CSS:** flexbox with `-webkit-` prefixes. No grid, `gap`, `:is`/`:where`,
+  `clamp`, `aspect-ratio`, custom properties.
+- **Build:** SCSS compiled with the `sass` CLI (only dev dependency). No bundler.
+- No CDN, no web fonts, no image files. Panel is DOM + CSS gradients + inline SVG.
+
+Deviations from the global defaults, on purpose: no Pico CSS (v2 relies on
+`:where`/`:is`, Safari 14+) and no ES modules (missing on iOS 9/10.0).
+
+## Controls
+
+| Control | Type | Behaviour |
+|---|---|---|
+| POWER | switch | First tap creates the audio context (iOS needs a touch for this) and asks for the mic. Lamp and VU light come on. |
+| REC | latching key, red lamp | On = the head writes to tape. First time: starts the tape; switching it off closes the loop at that length. After that: overdub on/off. |
+| PLAY / STOP | key | Starts and stops the transport. Reels follow. |
+| ERASE | key, hold 1 s | Blank tape, back to empty. |
+| SPEED | knob | 0.5× to 2×, detent at 1×. Changes pitch and tempo together, like tape. |
+| FADE | knob | How much of the old layer survives each pass while REC is on. 0 = replace, 1 = keep forever. Default 0.85. |
+| AGE | knob | One macro for tape wear: wow, flutter, hiss, saturation, high-cut. 0 = clean. |
+
+Display only: two reels (spin at tape speed), VU needle (input while recording,
+output otherwise), 3-digit tape counter.
+
+Knobs: drag up/down to turn, double-tap to reset. Touch events with mouse fallback.
+
+Limits: mono, max loop 30 s (REC auto-closes the loop there), one tape, nothing persisted.
+
+## Audio engine
+
+One `ScriptProcessorNode` (buffer 2048, 1 in / 1 out) does everything, so
+reading and writing share one tape and one clock. Code: `js/engine.js`.
+
+```
+mic ──► ScriptProcessor ──► destination
+          tape: Float32Array(sampleRate × 30)
+```
+
+Per output sample:
+
+1. **Tape speed** glides towards its target (SPEED while running, 0 when
+   stopped) with about 90 ms of inertia, then gets wow and flutter: two sine
+   LFOs, 0.6 Hz and 7 Hz, depth from AGE. The glide is what makes STOP dive in
+   pitch like a real machine.
+2. **Read** the tape at the fractional head position (linear interpolation).
+3. One-pole **low-pass**, 16 kHz → 3 kHz with AGE.
+4. **Write head** (while REC): writes *behind* the play head, at the position
+   the head had one round-trip latency ago, because what the player adds now
+   answers what left the head that long ago. A delay line of head positions
+   gives that spot; the REC gate goes through the same delay, so the end of a
+   take is not cut short. Each tape sample is written exactly once per pass at
+   any speed: `tape = knee(lowpass(old) × keep + input × gate)`.
+   - `keep` comes from FADE; the gate ramps over 10 ms so punching never clicks,
+     and that same ramp cross-fades the loop seam of the first take.
+   - The low-pass on the old layer is what dulls layers a little more on each
+     pass; it is off at AGE 0, where overdubbing is lossless.
+5. **Output** = saturation(low-passed × drive) + hiss, drive and hiss from AGE.
+   Faded to silence as the tape stops.
+6. Advance the head, wrap at the loop length.
+
+Details:
+
+- **Latency:** default round trip = 2 buffers + 20 ms (about 105 ms at 48 kHz).
+  `?lat=<ms>` overrides it. `TapeEngine.measureLatency(cb)` plays a beep and
+  times it at the mic, to find the real figure on a device.
+- **No input monitoring** (the mic is never routed straight to the output), to avoid howl.
+- Mic constraints: echo cancellation, noise suppression and auto gain off where the browser allows.
+- **First take:** REC on a blank tape starts it at full speed (no glide, or the
+  first notes would carry a pitch sweep). REC again closes the loop. A take
+  under 200 ms is treated as a double tap and discarded.
+- **Demo tape:** four slow chords, **synthesized in the browser** at the
+  context's sample rate (changed from the first draft's WAV file: no download,
+  no decoding, loops exactly). Used when there is no mic or it is refused.
+  `?nomic` forces this mode.
+- **POWER** also switches off: transport stops, tape is kept.
+
+## Known old-browser traps (handle in code)
+
+- `window.AudioContext || window.webkitAudioContext`; create and `resume()` inside the POWER tap.
+- `navigator.mediaDevices.getUserMedia` → fall back to `navigator.webkitGetUserMedia` → else demo mode.
+- Allocate the tape **after** the mic is granted and read `sampleRate` then; iOS may switch between 44.1 and 48 kHz.
+- Keep the processor and the mic source node in globals, and keep the processor connected to `destination`, or old WebKit garbage-collects them and audio stops.
+- When the page is hidden or the iPad locks, audio stops: on return, drop to powered-off and ask for POWER again.
+- No blob downloads before iOS 13, so no export in v1.
+
+Things to tell the user on the panel (small print, not dialogs):
+
+- The iPad's mute switch silences the machine.
+- With the mic on, iOS plays quieter; headphones sound better and stop the speaker bleeding into the mic.
+
+## Look
+
+Cream faceplate, brown and orange accents, brushed-metal knobs with a white
+index line, chunky piano-style keys that stay down when latched, red REC lamp,
+warm backlit VU meter, mechanical counter digits. Labels in American Typewriter
+(present on iOS and macOS), falling back to Courier. All colours as SCSS variables.
+
+Reels and needle move with `-webkit-transform: rotate()` from one
+`requestAnimationFrame` loop; the needle has a little inertia.
+
+## Files
+
+```
+index.html
+scss/tape.scss      → css/tape.css
+js/engine.js        audio: context, mic, tape, processor
+js/panel.js         controls, reels, VU, counter, status label
+dev/serve.js        local dev server (HTTP + HTTPS for the iPad)
+dev/make-cert.sh    dev certificate
+dev/test-engine.js  engine tests, run with npm test
+dev/ipad-eval.js    read a Safari tab on the iPad over USB
+spike/              step 0, kept as a device diagnostic
+specs/tape.md
+package.json        sass + scripts
+```
+
+## Build order
+
+0. **Spike on the real iPad** (first, half a day): bare page, POWER → mic →
+   record 3 s → loop it at half speed. Proves mic, sample rate and
+   ScriptProcessor on that device. If it fails, the design changes.
+1. Engine with the demo tape: play, SPEED, AGE.
+2. Recording, overdub, FADE, latency offset.
+3. Panel.
+4. Device pass against the checklist below.
+
+## Done when
+
+On the target iPad and on an old Chrome:
+
+- [ ] POWER, then record a 4 s phrase, and it loops without a click at the seam.
+- [ ] Three overdubs stay in time with the first layer.
+- [ ] SPEED at 0.5× and 2× shifts pitch an octave, no dropouts.
+- [ ] AGE at max is audibly worn but not broken; at 0 it is clean.
+- [ ] FADE at 0 replaces the loop in one pass.
+- [ ] 10 minutes running: no glitches, reels still smooth.
+- [ ] Lock and unlock the iPad: the machine recovers with one tap.
+- [ ] On a browser with no mic: demo tape plays, REC is visibly disabled.
+
+## Not in v1
+
+Export/save, multiple tracks, reverse, stereo, tempo sync, MIDI, loading your own files.
+
+## Open questions
+
+1. Domain / vhost on jaws, and how it gets deployed there.
+2. Which "old Chrome" matters in practice (desktop or an Android tablet, roughly which version)? The spec assumes 49+.

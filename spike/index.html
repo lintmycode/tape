@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tape spike</title>
+<link rel="stylesheet" href="../css/spike.css">
+</head>
+<body>
+
+<h1>tape spike</h1>
+
+<ol>
+  <li>POWER, and allow the microphone.</li>
+  <li>REC, then make noise for 3 seconds.</li>
+  <li>It should loop back at half speed (an octave down). Try the speeds.</li>
+  <li>No mic? TEST TONE checks the playback half on its own.</li>
+</ol>
+
+<div class="keys">
+  <button id="power" type="button">POWER</button>
+  <button id="rec" type="button" class="red" disabled>REC 3 s</button>
+  <button id="tone" type="button" disabled>TEST TONE</button>
+  <button id="stop" type="button" disabled>STOP</button>
+</div>
+
+<div class="keys">
+  <button class="speed" type="button" data-speed="0.5">0.5&times;</button>
+  <button class="speed" type="button" data-speed="1">1&times;</button>
+  <button class="speed" type="button" data-speed="2">2&times;</button>
+</div>
+
+<p id="status">off</p>
+
+<!-- textarea, not pre: on an iPad it is much easier to select all and copy -->
+<textarea id="log" readonly></textarea>
+
+<p class="small">Mute switch off, volume up. Copy the log above and send it back.</p>
+
+<script src="spike.js"></script>
+</body>
+</html>
