@@ -22,7 +22,6 @@
   var RAMP_MS = 10;
   // Tape inertia: how fast the tape reaches speed on PLAY, slows on STOP and
   // follows the SPEED knob. Gives the pitch-dive of a real machine stopping.
-  // (The default; setInertia() changes it.)
   var GLIDE_MS = 90;
   // A first take shorter than this is an accidental double tap, not a loop.
   var MIN_LOOP_MS = 200;
@@ -69,7 +68,6 @@
   var decay = 0;     // share of its level the loop loses on every turn
   var part = 1;      // how much of the loop is played, from its start
   var win = 0;       // the same in samples; loopLen when all of it
-  var glideMs = GLIDE_MS;
   // The three levels above and `fade`, smoothed, so that moving a fader while
   // recording does not write steps onto the tape.
   var oldG = 0.85, newG = 1, decG = 0, parK = 1;
@@ -124,7 +122,7 @@
     loopLen = 0;
     head = 0;
     cur = 0;
-    setGlide(glideMs);
+    glideK = 1 - Math.exp(-1 / (GLIDE_MS / 1000 * sr));
     parK = 1 - Math.exp(-1 / (0.005 * sr));
     offK = Math.exp(-1 / (EDGE_MS / 1000 * sr));
     edge = Math.round(EDGE_MS / 1000 * sr);
@@ -135,11 +133,6 @@
     // ?lat=<ms> overrides the round-trip latency, for tuning on a device.
     setLatency(lat > 0 ? lat : BUFFER_SIZE * 2 / sr * 1000 + EXTRA_LATENCY_MS);
     applyAge();
-  }
-
-  function setGlide(ms) {
-    glideMs = ms;
-    if (sr) { glideK = 1 - Math.exp(-1 / (ms / 1000 * sr)); }
   }
 
   // How much of the loop is in use. Call whenever loopLen or `part` changes.
@@ -219,7 +212,7 @@
 
   function toStart() {
     rewinding = false;
-    jumped = true; // with a lot of inertia it may still be heard running down
+    jumped = true; // it may still be heard running down
     head = 0;
     cur = 0;
     resetRing();
@@ -766,9 +759,6 @@
       fade = Math.sin(v);
       fresh = Math.max(0, Math.cos(v));
     },
-    // How heavy the reels are, 0..1: from instant (5 ms, or it would click) to
-    // a couple of seconds. The middle is close to the tape deck's fixed value.
-    setInertia: function (v) { setGlide(5 * Math.pow(180, clamp(v, 0, 1))); },
     setDecay: function (v) { decay = clamp(v, 0, 1); },
     setLength: function (v) { part = clamp(v, 0, 1); if (loopLen) { setWindow(); } },
     setGate: function (on) { gateOn = !!on; },

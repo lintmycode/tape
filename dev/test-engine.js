@@ -304,7 +304,7 @@ for (const speed of [0.5, 2]) {
   check('clean off: AGE is back', peak(S.out, S.out.length - BLOCK) < 0.6);
 }
 
-// ---- J. MIX, INERTIA, DECAY, LENGTH ----------------------------------------
+// ---- J. MIX, DECAY, LENGTH -------------------------------------------------
 {
   const T = BLOCK * 24;
   const L = Math.round(makeEngine().getState().latencyMs / 1000 * SR);
@@ -322,17 +322,6 @@ for (const speed of [0.5, 2]) {
     const got = mid(E._test.tape());
     check(`mix ${mix * 100} %: first take at full level, then old and new in proportion`,
       Math.abs(first - 0.4) < 1e-4 && Math.abs(got - want) < 2e-3, `${first.toFixed(3)} then ${got.toFixed(3)}, want ${want.toFixed(3)}`);
-  }
-
-  for (const [v, lo, hi] of [[0, 0, 0.05], [0.5, 0.1, 0.4], [1, 1.5, 4]]) {
-    const E = makeEngine(); const S = session(E);
-    E.setInertia(v);
-    loop(E, S); S.run(BLOCK * 200, null);
-    E.togglePlay();
-    let n = 0;
-    while (E.getState().tapeSpeed > 0.05 && n < 500) { S.run(BLOCK, null); n++; }
-    const secs = n * BLOCK / SR;
-    check(`inertia ${v * 100} %: STOP takes about ${lo}-${hi} s`, secs >= lo && secs <= hi, `${secs.toFixed(2)} s`);
   }
 
   {

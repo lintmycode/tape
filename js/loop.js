@@ -453,7 +453,7 @@
     return v;
   }
 
-  // SPEED, MIX and INERTIA start in the middle. DECAY and LENGTH start where
+  // SPEED and MIX start in the middle. DECAY and LENGTH start where
   // they do nothing: in the middle they would eat every loop, or halve it.
 
   // 0 to 2x, 1x in the middle.
@@ -464,9 +464,6 @@
   // Old layers against the new one, while recording over a loop.
   makeFader('mix', 'MIX', 0.5, percent, percentSpoken,
     function (v) { v = near(v, [0.5]); E.setMix(v); return v; });
-  // How heavy the reels are.
-  makeFader('inertia', 'INERTIA', 0.5, percent, percentSpoken,
-    function (v) { E.setInertia(v); return v; });
   // How much of its level the loop loses on every turn.
   makeFader('decay', 'DECAY', 0, percent, percentSpoken,
     function (v) { v = near(v, [0]); E.setDecay(v); return v; });
@@ -535,7 +532,6 @@
   var laps = 0;
   var mode = null;
   var lastCtx = '';
-  var rolled = false;
   var ink = '';
   var shown = {};
 
@@ -569,7 +565,7 @@
 
   function frame() {
     var st = E.getState();
-    var next, changed, n, rolling;
+    var next, changed, n;
 
     // iOS: a call, Siri. Only on the change: the state also reads
     // 'interrupted' for a moment after the tap that resumes it.
@@ -601,10 +597,8 @@
       recKey.setAttribute('aria-label', mode === 'rec' ? 'Stop recording' : 'Record');
     }
 
-    // STOP goes back to 0, once the tape has run down: with a lot of INERTIA
-    // that takes seconds, and the line must move for as long as it is heard.
-    rolling = mode !== 'idle' || (st.powered && st.tapeSpeed > 0.02);
-    put(nowEl, 'now', clock(rolling ? st.seconds : 0));
+    // Stopped reads 0 at once, even while the tape is still running down.
+    put(nowEl, 'now', clock(mode === 'idle' ? 0 : st.seconds));
     put(lenEl, 'len', '/ ' + (st.firstPass ? '--.-' : clock(used / (st.sampleRate || 1))) + ' s');
     put(hintEl, 'hint', hint(st));
     // One dot per full lap of a first take.
@@ -615,8 +609,7 @@
     }
     setClass(recKey, 'dead', st.mic === 'refused' || st.mic === 'missing');
 
-    if (changed || morph || rolling || rolled) { draw(st, rolling ? at : 0); }
-    rolled = rolling;
+    if (changed || morph || mode !== 'idle') { draw(st, mode === 'idle' ? 0 : at); }
     raf(frame);
   }
 
