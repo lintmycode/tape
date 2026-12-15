@@ -235,8 +235,8 @@ button {
 }
 
 // `.rec` alone is also the recording state on #app, hence `button`.
-// The whole inside of the ring, right up to the rays. No outline: it only
-// shows as a shape while recording, when it fills.
+// The whole inside of the ring, right up to the rays. No outline
+// and no fill in any state: the screen colour says it is recording.
 button.rec {
   position: absolute;
   left: 50%;
@@ -315,11 +315,6 @@ button.rec {
   &.dead {
     opacity: 0.42;
   }
-}
-
-#app.rec button.rec {
-  background: $dark;
-  color: $rec;
 }
 
 // ---- faders -----------------------------------------------------------------

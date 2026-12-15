@@ -173,8 +173,8 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
   glides (300 to 600 ms) from 8 s a turn to the loop's own length a turn.
 - **No second ticks, no outline round REC, no line on an empty tape** (Nuno,
   2026-12-15). REC is the
-  whole inside of the ring, up to where the rays start, and fills it while
-  recording.
+  whole inside of the ring, up to where the rays start. It does not fill while
+  recording either: the screen colour, chip and hint say it.
 - **Ray length is `peak^0.55`,** not the plain peak: mic takes are quiet.
 - **Faders:** a drag that starts on the name or value moves the level from
   where it is; on the track it jumps to the finger, as designed.

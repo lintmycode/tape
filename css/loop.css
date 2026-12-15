@@ -237,11 +237,6 @@ button.rec.dead {
   opacity: 0.42;
 }
 
-#app.rec button.rec {
-  background: #0a0a0a;
-  color: #ff4a3d;
-}
-
 .faders {
   position: absolute;
   right: 2px;
