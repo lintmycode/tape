@@ -29,6 +29,7 @@ $header-h: 142;
 $header-h-portrait: 90;
 $btn-h: 110;
 $faders-h-portrait: 250;
+$ray-r: 184;       // where the rays start; RAY_R in js/loop.js must match
 $fhead-h: 80;      // fader name and value; the track starts below
 
 @function r($px) {
@@ -233,16 +234,15 @@ button {
 }
 
 // `.rec` alone is also the recording state on #app, hence `button`.
+// The whole inside of the ring, right up to the rays. No outline: it only
+// shows as a shape while recording, when it fills.
 button.rec {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: r(232);
-  height: r(232);
-  margin: r(-116) 0 0 r(-116);
-  -webkit-box-sizing: border-box;
-  box-sizing: border-box;
-  border: $stroke solid;
+  width: r(2 * $ray-r);
+  height: r(2 * $ray-r);
+  margin: r(-$ray-r) 0 0 r(-$ray-r);
   border-radius: 50%;
   text-align: center;
 
@@ -317,7 +317,6 @@ button.rec {
 }
 
 #app.rec button.rec {
-  border-color: $dark;
   background: $dark;
   color: $rec;
 }

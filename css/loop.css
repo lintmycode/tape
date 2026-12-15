@@ -173,12 +173,9 @@ button.rec {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 2.32rem;
-  height: 2.32rem;
-  margin: -1.16rem 0 0 -1.16rem;
-  -webkit-box-sizing: border-box;
-  box-sizing: border-box;
-  border: 1.5px solid;
+  width: 3.68rem;
+  height: 3.68rem;
+  margin: -1.84rem 0 0 -1.84rem;
   border-radius: 50%;
   text-align: center;
 }
@@ -240,7 +237,6 @@ button.rec.dead {
 }
 
 #app.rec button.rec {
-  border-color: #0a0a0a;
   background: #0a0a0a;
   color: #ff4a3d;
 }

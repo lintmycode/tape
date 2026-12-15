@@ -20,7 +20,8 @@
   var BOX = 640;
   var C = BOX / 2;
   var RAYS = 160;
-  var RAY_R = 184, RAY_MIN = 6, RAY_MAX = 122;
+  var RAY_R = 184; // also the radius of the REC button: $ray-r in the SCSS
+  var RAY_MIN = 6, RAY_MAX = 122;
   var UNPLAYED = 0.42;
   var FIRST_SPAN = 8; // seconds one turn stands for during a first take
 
@@ -193,7 +194,7 @@
     var scale = 1;  // turns the whole loop takes up; 1 except while closing
     var first = 0;  // closing a long take: start of what one turn can show
     var k = 1;
-    var secs, step, t;
+    var t;
 
     g.setTransform(px, 0, 0, px, 0, 0);
     g.clearRect(0, 0, BOX, BOX);
@@ -222,16 +223,6 @@
       t = Math.ceil(first * RAYS);
       rays(peaks, t, played, scale / RAYS, Math.min(1, k * 2));
       rays(peaks, Math.max(t, played), RAYS, scale / RAYS, Math.min(1, k * 2) * UNPLAYED);
-    }
-
-    if (span) {
-      secs = span / st.sampleRate;
-      step = secs > 12 ? 5 : 1;
-      g.beginPath();
-      for (t = 0; t < secs - 0.000001; t += step) {
-        if (t / secs >= first) { spoke(t / secs * scale, 164, t === 0 ? 178 : 174); }
-      }
-      g.stroke();
     }
 
     g.lineWidth = 2.5;
