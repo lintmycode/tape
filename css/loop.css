@@ -90,40 +90,6 @@ button {
   letter-spacing: 0.24em;
 }
 
-.chip {
-  position: absolute;
-  right: 0.36rem;
-  top: 0.32rem;
-  height: 0.3rem;
-  padding: 0 0.14rem;
-  -webkit-box-sizing: border-box;
-  box-sizing: border-box;
-  border: 1.5px solid;
-  border-radius: 0.15rem;
-  font-size: 0.12rem;
-  line-height: 0.27rem;
-  white-space: nowrap;
-}
-.chip i {
-  display: inline-block;
-  width: 0.08rem;
-  height: 0.08rem;
-  margin-right: 0.1rem;
-  border-radius: 50%;
-  background: currentColor;
-  vertical-align: middle;
-}
-.chip span {
-  display: inline-block;
-  font-weight: 400;
-  letter-spacing: 0.2em;
-  vertical-align: middle;
-}
-
-.play .chip i {
-  border-radius: 0;
-}
-
 .time {
   position: absolute;
   left: 0.24rem;
@@ -393,13 +359,8 @@ button:focus,
 }
 .portrait .tape {
   left: 0.32rem;
-  top: 0.28rem;
+  top: 0.67rem;
   line-height: 1.3076923077;
-}
-.portrait .chip {
-  left: 0.32rem;
-  right: auto;
-  top: 0.57rem;
 }
 .portrait .time {
   left: auto;

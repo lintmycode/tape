@@ -21,7 +21,6 @@ $light: #ededed;
 $dark: #0a0a0a;
 $sub: #9a9a9a;     // loop length while idle; plain ink in the other states
 
-$stroke: 1.5px;
 $hair: 2px;        // gaps in the control block
 
 $side-w: 413;
@@ -147,43 +146,6 @@ button {
   font-size: r(13);
   line-height: math.div(30, 13);
   letter-spacing: 0.24em;
-}
-
-.chip {
-  position: absolute;
-  right: r(36);
-  top: r(32);
-  height: r(30);
-  padding: 0 r(14);
-  -webkit-box-sizing: border-box;
-  box-sizing: border-box;
-  border: $stroke solid;
-  border-radius: r(15);
-  font-size: r(12);
-  line-height: r(27);
-  white-space: nowrap;
-
-  i {
-    display: inline-block;
-    width: r(8);
-    height: r(8);
-    margin-right: r(10);
-    border-radius: 50%;
-    background: currentColor;
-    vertical-align: middle;
-  }
-
-  span {
-    display: inline-block;
-    font-weight: 400;
-    letter-spacing: 0.2em;
-    vertical-align: middle;
-  }
-}
-
-// Square when playing: the state must not depend on colour alone.
-.play .chip i {
-  border-radius: 0;
 }
 
 .time {
@@ -476,14 +438,8 @@ button:focus,
 
   .tape {
     left: r(32);
-    top: r(28);
+    top: r(67); // on the same baseline as the time
     line-height: math.div(17, 13);
-  }
-
-  .chip {
-    left: r(32);
-    right: auto;
-    top: r(57);
   }
 
   .time {

@@ -496,8 +496,8 @@
 
   // ---- frame ---------------------------------------------------------------
 
+  // For screen readers. On screen the colour, the REC hint and PLAY/STOP say it.
   var NAMES = { idle: 'Stopped', rec: 'Recording', play: 'Playing' };
-  var stateEl = $('state');
   var hintEl = $('hint');
   var nowEl = $('now');
   var lenEl = $('len');
@@ -569,7 +569,6 @@
       changed = true;
       ink = window.getComputedStyle(app).color; // colours live in the SCSS only
       stayAwake(mode !== 'idle');
-      put(stateEl, 'state', NAMES[mode].toUpperCase());
       put(playKey.querySelector('span'), 'play', mode === 'idle' ? 'PLAY' : 'STOP');
       recKey.setAttribute('aria-label', mode === 'rec' ? 'Stop recording' : 'Record');
     }
