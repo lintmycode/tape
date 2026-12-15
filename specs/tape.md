@@ -1,6 +1,6 @@
 # tape — analog-look loop machine
 
-Status: tape deck built 2026-12-14 and confirmed working on the iPad. Second face, Loop, built 2026-12-15, not yet tried on the iPad.
+Status: tape deck built 2026-12-14 and confirmed working on the iPad. Second face, Loop, built 2026-12-15 and confirmed working on the iPad (from GitHub Pages).
 
 ## What it is
 

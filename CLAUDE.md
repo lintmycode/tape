@@ -94,7 +94,7 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
 ## Status (2026-12-15)
 
 Tape deck (`index.html`) built and confirmed working on the iPad by Nuno.
-Loop (`loop.html`) built from design handoff B3. Passing: `npm test`, ES5
+Loop (`loop.html`) built from design handoff B3, confirmed working on the iPad by Nuno (2026-12-15). Passing: `npm test`, ES5
 parse, and headless Chrome runs of both pages with a fake mic (touch, two
 fingers, mouse, both orientations at iPad mini 3 size).
 
@@ -102,8 +102,5 @@ An earlier minimal face (`mono.html`) is on the unmerged branch
 `feature/mono-ui`; Loop supersedes it.
 
 Open:
-- Loop not yet tried on the iPad (ring smoothness at 2x retina, fader feel).
 - iOS 12 cannot keep the screen awake from a page: Auto-Lock by hand.
 - Latency default is still an estimate; `TapeEngine.measureLatency` gives the real figure.
-- Loop on the iPad: the mic gives pure silence (zeros, track live) while the
-  deck on the same engine records fine. Under investigation.
