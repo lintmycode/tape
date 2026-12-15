@@ -168,7 +168,7 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
 | Fader | Start | What it does |
 |---|---|---|
 | SPEED | 1.00× | 0 to 2×, catches on 1×. Pitch and tempo together. |
-| MIX | 50 % | Replaces FEEDBACK. Old layers against the new one while overdubbing: 0 only the new, 100 only the old. Equal power, so 50 % puts both 3 dB down: at full level the speaker leaking into the mic would make the loop louder on every pass. A first take always goes in at full level. |
+| MIX | 50 % | Replaces FEEDBACK. Old layers against the new one while overdubbing: 0 only the new, 100 only the old. Equal power, so 50 % puts both 3 dB down: at full level the speaker leaking into the mic would make the loop louder on every pass. A first take always goes in at full level. While overdubbing, the loop is also *heard* at the level MIX keeps it at (silent at 0), or the speaker would play the old layer straight back into the mic and nothing would ever be replaced. |
 | DECAY | 0 | Share of its level the loop loses on every turn, in PLAY and REC. It changes the tape: there is no undo. |
 | LENGTH | 100 % | Plays only the first part of the loop, down to 50 ms. Catches on 75, 50 and 25 %. Nothing is lost: the rest is dimmed on the ring, is not recorded on, and comes back at 100 %. |
 

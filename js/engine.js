@@ -71,6 +71,11 @@
   // The three levels above and `fade`, smoothed, so that moving a fader while
   // recording does not write steps onto the tape.
   var oldG = 0.85, newG = 1, decG = 0, parK = 1;
+  // While overdubbing with MIX, the loop is heard at the level it will be
+  // kept at (monG). Otherwise the speaker plays the old layer into the mic at
+  // full level and it goes straight back onto the tape: at MIX 0 nothing would
+  // ever be replaced. It also makes the fader audible at once, not a turn later.
+  var mixing = false, monG = 1;
   var edge = 1;
   // Hides jumps of the head: the step it would make in the output is added
   // back and let die away over a few ms. See `jumped` in onAudio().
@@ -465,6 +470,11 @@
       // not freeze on whatever sample is under the head.
       mot = cur >= 0.25 ? 1 : cur * 4;
       y *= mot;
+      if (mixing) {
+        a = recOn && !firstPass ? fade : 1;
+        monG += (a - monG) * parK;
+        y *= monG;
+      }
       if (jumped) {
         off = lastY - y;
         jumped = false;
@@ -758,6 +768,7 @@
       v = clamp(v, 0, 1) * Math.PI / 2;
       fade = Math.sin(v);
       fresh = Math.max(0, Math.cos(v));
+      mixing = true;
     },
     setDecay: function (v) { decay = clamp(v, 0, 1); },
     setLength: function (v) { part = clamp(v, 0, 1); if (loopLen) { setWindow(); } },

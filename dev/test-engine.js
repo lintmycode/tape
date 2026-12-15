@@ -324,6 +324,19 @@ for (const speed of [0.5, 2]) {
       Math.abs(first - 0.4) < 1e-4 && Math.abs(got - want) < 2e-3, `${first.toFixed(3)} then ${got.toFixed(3)}, want ${want.toFixed(3)}`);
   }
 
+  // The speaker next to the mic: everything played comes back in, full level.
+  for (const [mix, most] of [[0, 0.02], [0.5, 1.25], [1, 1.01]]) {
+    const E = makeEngine(); const S = session(E);
+    E.setClean(true); E.setMix(mix);
+    E.toggleRec(); S.run(T, sine); E.toggleRec(); S.run(BLOCK * 6, null);
+    while (E.getState().head !== 0) S.run(BLOCK, null);
+    const leak = (t) => (t >= L ? S.out[t - L] : 0);
+    const before = peak(E._test.tape(), T / 4, T / 2);
+    E.toggleRec(); S.run(T, leak); E.toggleRec(); S.run(BLOCK * 6, leak);
+    const left = peak(E._test.tape(), T / 4, T / 2) / before;
+    check(`mix ${mix * 100} % with the speaker in the mic: old layer not recorded back in`, left < most, `${(left * 100).toFixed(0)} % left`);
+  }
+
   {
     const E = makeEngine(); const S = session(E);
     loop(E, S);
