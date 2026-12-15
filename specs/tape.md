@@ -163,7 +163,7 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
 - **No AGE** (Nuno, 2026-12-15: "it needs to behave as tape, not sound as
   tape"). `setClean(true)` plays the tape back exactly as recorded. See
   "Parked: AGE" below.
-- **Four faders** (Nuno, 2026-12-15):
+- **Five faders** (Nuno, 2026-12-15), in a panel 468 wide (413 in the handoff):
 
 | Fader | Start | What it does |
 |---|---|---|
@@ -171,12 +171,13 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
 | MIX | 50 % | Replaces FEEDBACK. Old layers against the new one while overdubbing: 0 only the new, 100 only the old. Equal power, so 50 % puts both 3 dB down: at full level the speaker leaking into the mic would make the loop louder on every pass. A first take always goes in at full level. While overdubbing, the loop is also *heard* at the level MIX keeps it at (silent at 0), or the speaker would play the old layer straight back into the mic and nothing would ever be replaced. |
 | DECAY | 0 | Share of its level the loop loses on every turn, in PLAY and REC. It changes the tape: there is no undo. |
 | LENGTH | 100 % | Plays only the first part of the loop, down to 50 ms. Catches on 75, 50 and 25 %. Nothing is lost: the rest is dimmed on the ring, is not recorded on, and comes back at 100 %. |
+| FILTER | OPEN | Low-pass on the output, 12 dB per octave, 80 Hz to 18 kHz, shown as the cutoff. The tape is not changed. OPEN bypasses it. |
 
   INERTIA (how long the reels take to start and stop, up to 3 s) was tried the
   same day and removed; it is in `7f31cf8`.
 
-  DECAY and LENGTH do not start in the middle because there they would eat every
-  loop, or halve it.
+  The last three do not start in the middle because there they would eat every
+  loop, halve it, or muffle it.
 - **Extra hints:** MIC REFUSED, NO MIC (REC dimmed, demo tape on PLAY), NO AUDIO.
 - **A first take longer than 8 s keeps going round** (Nuno, 2026-12-15) where
   the handoff halves the ring and doubles the scale. One turn is always 8 s;
@@ -204,7 +205,7 @@ engine. The handoff is the spec for look and behaviour. What differs, and why:
   almost nothing. Playback is untouched. On for Loop, off
   for the tape deck (`setGate()`); `?nogate` turns it off to compare.
 
-Engine additions for it: `setMix()`, `setDecay()`, `setLength()`,
+Engine additions for it: `setMix()`, `setDecay()`, `setLength()`, `setFilter()`,
 `setClean()`, `setGate()`, `rewind()` (STOP goes back to 0; the deck does not
 call it and still resumes in place), speeds down to 0, `erase()` while off,
 `getTape()`, and `rev`, `head`, `loopSamples`, `maxSamples` in `getState()`.
@@ -218,7 +219,7 @@ flutter, saturation, and the dulling of old layers. To bring it back on Loop:
 1. `js/loop.js`: replace `E.setClean(true)` with
    `makeFader('age', 'AGE', 0.5, percent, percentSpoken, function (v) { E.setAge(v); return v; });`
 2. `loop.html`: one more `<div class="fader" id="age"></div>`.
-3. `scss/loop.scss`: one more column in `.fader` (the 4 and the 3s).
+3. `scss/loop.scss`: one more column in `.fader` (the 5s and the 4s).
 
 The last commit with all of it working is `d239935`. Ideas from when it was
 parked: leave the hiss out (it is the only part that adds noise: -58 dBFS at

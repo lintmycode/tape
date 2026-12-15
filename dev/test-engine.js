@@ -387,7 +387,38 @@ for (const speed of [0.5, 2]) {
   }
 }
 
-// ---- K. demo tape and a fully worn machine ---------------------------------
+// ---- K. low-pass ------------------------------------------------------------
+{
+  const T = BLOCK * 24;
+  const gain = (v, hz) => {
+    const E = makeEngine(); const S = session(E);
+    E.setClean(true); E.setFilter(v);
+    const tone = (t) => 0.3 * Math.sin(2 * Math.PI * hz * t / SR);
+    E.toggleRec(); S.run(T, tone); E.toggleRec();
+    S.run(BLOCK * 6, tone); // the take's tail is still being written: no cut in the test loop itself
+    const from = S.out.length; S.run(BLOCK * 8, null);
+    return { db: 20 * Math.log10(peak(S.out, from) / 0.3), E, S };
+  };
+  const v = 0.5, fc = makeEngine().filterHz(v);
+  const at = gain(v, fc).db, under = gain(v, fc / 8).db, over = gain(v, fc * 4).db;
+  check('filter: passes the lows, 3 dB down at the cutoff, 24 dB two octaves up',
+    Math.abs(under) < 0.2 && Math.abs(at + 3) < 0.4 && Math.abs(over + 24) < 1.5, `${fc.toFixed(0)} Hz: ${under.toFixed(1)}, ${at.toFixed(1)}, ${over.toFixed(1)} dB`);
+
+  const { E, S } = gain(1, 220);
+  const before = Float32Array.from(E._test.tape().subarray(0, T));
+  const from = S.out.length;
+  for (let k = 0; k <= 40; k++) { E.setFilter(Math.abs(1 - k / 20)); S.run(BLOCK, null); } // down and back up
+  let step = 0;
+  for (let k = from + 1; k < S.out.length; k++) step = Math.max(step, Math.abs(S.out[k] - S.out[k - 1]));
+  check('filter: sweeping and switching in and out never clicks', step < 0.012, `biggest step ${step.toFixed(4)}`);
+  S.run(BLOCK * 4, null);
+  const p = E.getState().head, f2 = S.out.length; S.run(BLOCK, null);
+  let worst = 0;
+  for (let k = 0; k < BLOCK; k++) { const h = (p + k) % T, i = Math.floor(h); worst = Math.max(worst, Math.abs(S.out[f2 + k] - (before[i] + (before[(i + 1) % T] - before[i]) * (h - i)))); }
+  check('filter: fully open it is not there, and the tape is untouched', worst < 1e-5 && before.every((x, i) => x === E._test.tape()[i]), worst.toExponential(1));
+}
+
+// ---- L. demo tape and a fully worn machine ---------------------------------
 {
   const E = makeEngine();
   const S = session(E);

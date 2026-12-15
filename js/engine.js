@@ -77,6 +77,11 @@
   // ever be replaced. It also makes the fader audible at once, not a turn later.
   var mixing = false, monG = 1;
   var edge = 1;
+  // Low-pass on the output only: two poles, 12 dB per octave, no resonance.
+  // cut runs 0..1, 80 Hz to 18 kHz; at 1 the filter is bypassed altogether.
+  // cutNow follows it, so a sweep is smooth. s1/s2 are the filter's memory.
+  var cut = 1, cutNow = 1, filtering = false;
+  var fA1 = 0, fA2 = 0, fA3 = 0, s1 = 0, s2 = 0;
   // Hides jumps of the head: the step it would make in the output is added
   // back and let die away over a few ms. See `jumped` in onAudio().
   var jumped = false, lastY = 0, off = 0, offK = 0;
@@ -285,6 +290,42 @@
     rev++;
   }
 
+  // ---- low-pass ------------------------------------------------------------
+
+  function cutHz(v) { return 80 * Math.pow(225, v); }
+
+  // Every CONTROL_EVERY samples: move towards the fader, about 15 ms behind it.
+  function tuneFilter() {
+    var f, g;
+    if (cut === 1 && cutNow === 1) { return; }
+    cutNow += (cut - cutNow) * 0.1;
+    if (Math.abs(cut - cutNow) < 0.0005) { cutNow = cut; }
+    if ((cutNow < 1) !== filtering) {
+      filtering = !filtering;
+      jumped = true; // smooths over switching the filter in and out
+      s1 = 0;
+      s2 = lastY;
+    }
+    // A state-variable filter: stays stable while the cutoff moves.
+    f = Math.min(cutHz(cutNow), sr * 0.45);
+    g = Math.tan(Math.PI * f / sr);
+    fA1 = 1 / (1 + g * (g + Math.SQRT2));
+    fA2 = g * fA1;
+    fA3 = g * fA2;
+  }
+
+  function lowPass(x) {
+    var d = x - s2;
+    var v1 = fA1 * s1 + fA2 * d;
+    var v2 = s2 + fA2 * s1 + fA3 * d;
+    s1 = 2 * v1 - s1;
+    s2 = 2 * v2 - s2;
+    // Down to real zero in silence: ever tinier numbers are slow to compute.
+    if (s1 < 1e-9 && s1 > -1e-9) { s1 = 0; }
+    if (s2 < 1e-9 && s2 > -1e-9) { s2 = 0; }
+    return v2;
+  }
+
   // ---- noise gate ----------------------------------------------------------
   // The raw mic always hears the room, and every overdub pass writes that onto
   // the tape again. So while nothing louder than the room comes in, REC writes
@@ -362,6 +403,7 @@
       if (target === 0 && cur < 0.0005) { cur = 0; }
       if (--ctl <= 0) {
         ctl = CONTROL_EVERY;
+        tuneFilter();
         wowPhase += wowStep;
         if (wowPhase > TWO_PI) { wowPhase -= TWO_PI; }
         flutPhase += flutStep;
@@ -466,6 +508,7 @@
         y = (1.5 - 0.5 * v * v) * v * makeup;
         if (hissGain) { y += hissGain * (Math.random() * 2 - 1); }
       }
+      if (filtering) { y = lowPass(y); }
       // A stopped tape gives no signal: fade out as it slows, so STOP does
       // not freeze on whatever sample is under the head.
       mot = cur >= 0.25 ? 1 : cur * 4;
@@ -770,6 +813,8 @@
       fresh = Math.max(0, Math.cos(v));
       mixing = true;
     },
+    setFilter: function (v) { cut = clamp(v, 0, 1); },
+    filterHz: cutHz,
     setDecay: function (v) { decay = clamp(v, 0, 1); },
     setLength: function (v) { part = clamp(v, 0, 1); if (loopLen) { setWindow(); } },
     setGate: function (on) { gateOn = !!on; },

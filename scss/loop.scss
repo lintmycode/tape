@@ -23,7 +23,7 @@ $sub: #9a9a9a;     // loop length while idle; plain ink in the other states
 
 $hair: 2px;        // gaps in the control block
 
-$side-w: 413;
+$side-w: 468;      // 413 in the design, which had three faders; now five
 $header-h: 142;
 $header-h-portrait: 90;
 $btn-h: 110;
@@ -176,7 +176,7 @@ button {
 .stage {
   position: absolute;
   left: 0;
-  right: r($side-w + 40);
+  right: r($side-w);
   top: 0;
   bottom: 0;
 }
@@ -294,12 +294,12 @@ button.rec {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: calc((100% - #{3 * $hair}) / 4);
+  width: calc((100% - #{4 * $hair}) / 5);
   outline: none;
   cursor: ns-resize;
 
-  @for $i from 1 through 3 {
-    &:nth-child(#{$i + 1}) { left: calc((100% + #{$hair}) / 4 * #{$i}); }
+  @for $i from 1 through 4 {
+    &:nth-child(#{$i + 1}) { left: calc((100% + #{$hair}) / 5 * #{$i}); }
   }
 
   .name,
@@ -318,7 +318,7 @@ button.rec {
 
   .val {
     top: r(37);
-    font-size: r(26);
+    font-size: r(24); // 26 in the design; 0.00× has to fit
     line-height: r(31);
     @include digits;
   }

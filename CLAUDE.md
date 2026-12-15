@@ -63,8 +63,9 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
   sets. Any new text needs its own `font-size`/`line-height`: the root is ~90px.
 - The tape deck at `index.html` is to be kept as it is. Engine changes must not
   alter it: what only Loop wants is a separate call (`rewind()`, `setGate()`,
-  `setClean()`, `setMix()`, `setDecay()`, `setLength()`).
-- Loop behaves like tape but must not sound like it: no colouring of playback.
+  `setClean()`, `setMix()`, `setDecay()`, `setLength()`, `setFilter()`).
+- Loop behaves like tape but must not sound like it: no colouring of playback
+  (FILTER is the one exception, and does nothing when open).
   Its AGE fader was removed on purpose and is parked, not dead: see
   "Parked: AGE" in `specs/tape.md`. Do not delete the engine's AGE code.
 - `fonts/`: self-hosted, only for `loop.html`.
