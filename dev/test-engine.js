@@ -195,7 +195,7 @@ for (const speed of [0.5, 2]) {
   check('PLAY on a blank tape does nothing', !E.getState().running);
 }
 
-// ---- G. rewind after STOP (loop.html) and speeds below 0.5 -------------------
+// ---- G. rewind after STOP (Loop) and speeds below 0.5 -------------------
 {
   const E = makeEngine();
   const S = session(E);

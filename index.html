@@ -2,57 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<!-- No apple-mobile-web-app-capable on purpose: as a home-screen app, iOS
-     before 13.4 refuses the microphone. This has to run in a Safari tab. -->
-<title>tape</title>
-<link rel="stylesheet" href="css/tape.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Loop: the ring face (design B3, specs/loop-ui/) on js/engine.js.
+     No apple-mobile-web-app-capable on purpose: as a home-screen app, iOS
+     before 13.4 refuses the microphone. -->
+<title>Loop</title>
+<link rel="stylesheet" href="css/loop.css">
 </head>
 <body>
 
-<!-- Fixed 1000 x 620 design, scaled to fit the window by js/panel.js. -->
-<div id="stage">
-  <div class="face">
+<!-- Element order is the VoiceOver order the design asks for. The state class
+     (idle | rec | play) and `portrait` are set by js/loop.js. -->
+<div id="app" class="idle">
 
-    <div id="path"></div>
-    <div class="reel" id="reelL"></div>
-    <div class="reel" id="reelR"></div>
-
-    <div class="meter">
-      <div id="scale"></div>
-      <div class="needle" id="needle"></div>
-      <div class="pivot"></div>
-    </div>
-
-    <div class="counter" id="counter"><span>0</span><span>0</span><span>0</span></div>
-
-    <div class="plate">
-      <b>TAPE</b>
-      <i>loop machine &middot; model 3</i>
-    </div>
-
-    <div class="deck">
-
-      <div class="lamp amber" id="lampPower"></div>
-      <div class="key small" id="power" role="button">POWER</div>
-
-      <div class="lamp" id="lampRec"></div>
-      <div class="key rec" id="rec" role="button">REC</div>
-      <div class="key" id="play" role="button">PLAY<br>STOP</div>
-      <div class="key dark" id="erase" role="button">ERASE<small>hold</small></div>
-
-      <div class="knob" id="knobSpeed"><div class="ticks"></div><div class="cap"><i></i></div><b>SPEED</b></div>
-      <div class="knob" id="knobFade"><div class="ticks"></div><div class="cap"><i></i></div><b>FADE</b></div>
-      <div class="knob" id="knobAge"><div class="ticks"></div><div class="cap"><i></i></div><b>AGE</b></div>
-
-      <div class="dymo" id="msg">press power</div>
-      <p class="fine">Mute switch off, volume up. Headphones sound better.</p>
-    </div>
-
+  <div class="header">
+    <div class="tape">TAPE</div>
+    <div class="time"><span class="now" id="now">00.0</span><span class="len" id="len">/ 00.0 s</span></div>
   </div>
+
+  <div class="stage">
+    <div class="ring">
+      <canvas id="ring" aria-hidden="true"></canvas>
+      <button class="rec" id="rec" type="button" aria-label="Record">
+        <i class="dot"></i>
+        <span class="lbl">REC</span>
+        <span class="hint" id="hint">DOUBLE TAP TO REC</span>
+        <span class="laps" id="laps" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="faders">
+    <div class="fader" id="speed"></div>
+    <div class="fader" id="mix"></div>
+    <div class="fader" id="decay"></div>
+    <div class="fader" id="length"></div>
+    <div class="fader" id="filter"></div>
+  </div>
+
+  <div class="buttons">
+    <button class="btn" id="play" type="button"><span>PLAY</span></button>
+    <button class="btn" id="clear" type="button" aria-label="Clear, press and hold"><i class="hold"></i><span>CLEAR · HOLD</span></button>
+  </div>
+
+  <div class="sr" id="announce" role="status" aria-live="polite"></div>
 </div>
 
 <script src="js/engine.js"></script>
-<script src="js/panel.js"></script>
+<script src="js/loop.js"></script>
 </body>
 </html>
