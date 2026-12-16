@@ -453,9 +453,9 @@
     return v;
   }
 
-  // SPEED and MIX start in the middle. DECAY, LENGTH and
-  // FILTER start where they do nothing: in the middle they would eat every
-  // loop, halve it, or muffle it.
+  // SPEED and MIX start in the middle. LENGTH, FILTER and
+  // DECAY start where they do nothing: in the middle they would halve every
+  // loop, muffle it, or eat it.
 
   // 0 to 2x, 1x in the middle.
   makeFader('speed', 'SPEED', 0.5,
@@ -465,9 +465,6 @@
   // Old layers against the new one, while recording over a loop.
   makeFader('mix', 'MIX', 0.5, percent, percentSpoken,
     function (v) { v = near(v, [0.5]); E.setMix(v); return v; });
-  // How much of its level the loop loses on every turn.
-  makeFader('decay', 'DECAY', 0, percent, percentSpoken,
-    function (v) { v = near(v, [0]); E.setDecay(v); return v; });
   // How much of the loop plays. Catches on the musical fractions.
   makeFader('length', 'LENGTH', 1, percent, percentSpoken,
     function (v) { v = near(v, [1, 0.75, 0.5, 0.25]); E.setLength(v); return v; });
@@ -480,6 +477,9 @@
     },
     function (v) { return v === 1 ? 'Open' : Math.round(E.filterHz(v)) + ' hertz'; },
     function (v) { v = near(v, [1]); E.setFilter(v); return v; });
+  // How much of its level the loop loses on every turn.
+  makeFader('decay', 'DECAY', 0, percent, percentSpoken,
+    function (v) { v = near(v, [0]); E.setDecay(v); return v; });
 
   // Behaves as tape, does not sound as tape. There was an AGE fader here; to
   // bring it back see "Parked: AGE" in specs/tape.md.
