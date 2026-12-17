@@ -50,6 +50,7 @@ Rules for all code:
   `clamp`, `aspect-ratio`, custom properties.
 - **Build:** SCSS compiled with the `sass` CLI (only dev dependency). No bundler.
 - No CDN, no web fonts (except Loop's, self-hosted), no image files. Panel is DOM + CSS gradients + inline SVG.
+  The one exception is `og.png`, the link-preview screenshot (`og:image`), which the page never loads.
 
 Deviations from the global defaults, on purpose: no Pico CSS (v2 relies on
 `:where`/`:is`, Safari 14+) and no ES modules (missing on iOS 9/10.0).

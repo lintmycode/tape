@@ -75,6 +75,7 @@ If `.certs/` is ever deleted, a new CA is created and step 1–2 must be redone
   Its AGE fader was removed on purpose and is parked, not dead: see
   "Parked: AGE" in `specs/tape.md`. Do not delete the engine's AGE code.
 - `fonts/`: self-hosted.
+- `og.png`: link-preview image (`og:` tags in `index.html`), a 1024×768 headless-Chrome screenshot of the page playing. Retake it if the look changes.
 - `scss/` → `css/`: styles.
 - `dev/`: dev server, certificate script, engine tests, iPad reader. Node, so
   not bound by the ES5 rule.
